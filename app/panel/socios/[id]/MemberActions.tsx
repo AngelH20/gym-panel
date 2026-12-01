@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useEffect, useMemo, useRef, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
 import {
   sellMembership,
   setMemberStatus,
@@ -56,11 +56,14 @@ export function MemberActions({
   const [deleteState, deleteAction] = useActionState(deleteMember, null);
   const [expirationState, expirationAction] = useActionState(updateMembershipEnd, null);
   const [planFixState, planFixAction] = useActionState(updateMembershipPlan, null);
-  const [planId, setPlanId] = useState(member.plan_id ?? plans[0]?.id ?? "");
+  const [chosenPlanId, setPlanId] = useState(member.plan_id);
   const [payment, setPayment] = useState<PaymentDraft>(EMPTY_PAYMENT);
   const [startDate, setStartDate] = useState(today);
 
-  const selectedPlan = useMemo(() => plans.find((p) => p.id === planId), [plans, planId]);
+  // Si su plan ya no está a la venta, el <select> muestra y manda el primero:
+  // el precio y el vencimiento tienen que salir de ese mismo.
+  const selectedPlan = plans.find((p) => p.id === chosenPlanId) ?? plans[0];
+  const planId = selectedPlan?.id ?? "";
 
   // Sugerir el precio de lista al elegir el plan; el admin lo puede pisar
   // (descuentos, promos). Al cambiar de medio de pago lo resugiere el propio
@@ -297,7 +300,7 @@ export function MemberActions({
 
                     <Field
                       label="Corregir el plan del pase"
-                      hint="Si le cargaste el plan equivocado. No toca la caja: no registra un cobro nuevo ni cambia el que ya está anotado."
+                      hint="Si le cargaste el plan equivocado. El vencimiento se ajusta al plan nuevo, salvo que haya cambiado por una pausa o a mano. No toca la caja: no registra un cobro nuevo ni cambia el que ya está anotado."
                     >
                       <select
                         name="plan_id"
