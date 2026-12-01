@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import type { AdminRole, Payment, CashClosing, CashOpening } from "@/lib/types";
+import type { AdminRole, Payment, CashClosing, CashMovement, CashOpening } from "@/lib/types";
 import { isStaffRole } from "@/lib/roles";
 import { isIsoDate } from "@/lib/actionGuard";
 import { formatDate, formatDateTime, paymentMethodLabel, todayLocal } from "@/lib/labels";
@@ -50,10 +50,10 @@ export async function GET(request: Request) {
 
   const [
     { data: role },
-    { data: paymentsRaw },
-    { data: closingRaw },
-    { data: openingRaw },
-    movements,
+    { data: paymentsRaw, error: paymentsError },
+    { data: closingRaw, error: closingError },
+    { data: openingRaw, error: openingError },
+    { data: movementsRaw, error: movementsError },
   ] = await Promise.all([
       supabase.rpc("current_admin_role"),
       supabase
@@ -63,7 +63,7 @@ export async function GET(request: Request) {
         .order("paid_at", { ascending: true }),
       supabase.from("cash_closings").select("*").eq("closing_date", date).maybeSingle(),
       supabase.from("cash_openings").select("*").eq("opening_date", date).maybeSingle(),
-      // Gastos e ingresos (sql/32). Si la tabla no existe, vacío.
+      // Gastos e ingresos (sql/32).
       fetchCashMovements(supabase, date, true),
     ]);
 
@@ -71,11 +71,19 @@ export async function GET(request: Request) {
   // devolvería todo vacío).
   if (!isStaffRole(role as AdminRole | null)) return new NextResponse("No autorizado", { status: 403 });
 
+  // Mejor sin planilla que con una incompleta.
+  const error = paymentsError ?? closingError ?? openingError ?? movementsError;
+  if (error) {
+    console.error("[caja/export]", error.message);
+    return new NextResponse("No se pudo leer la caja. Probá de nuevo.", { status: 503 });
+  }
+
   const payments = (paymentsRaw ?? []) as (Payment & {
     members: { full_name: string } | null;
   })[];
   const closing = closingRaw as CashClosing | null;
   const opening = openingRaw as CashOpening | null;
+  const movements = (movementsRaw ?? []) as CashMovement[];
 
   const active = payments.filter((p) => !p.voided_at);
   const totals = closing
