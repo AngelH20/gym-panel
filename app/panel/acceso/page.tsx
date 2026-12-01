@@ -25,10 +25,7 @@ export default async function AccesoPage() {
       supabase.from("settings").select("value").eq("key", "access_mode").maybeSingle(),
     ]);
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-  const url = `${siteUrl}/c?t=${token ?? ""}`;
-
-  const dataUrl = await qrDataUrl(url);
+  const dataUrl = await qrDataUrl(token);
 
   const periodSeconds = Math.max(5, Number(secondsRow?.value ?? 60));
   const accessMode = String(modeRow?.value ?? "off").replace(/"/g, "");
@@ -45,7 +42,8 @@ export default async function AccesoPage() {
 
       <RotatingQR
         initialDataUrl={dataUrl}
-        initialSecondsLeft={(secondsLeft as number) ?? periodSeconds}
+        // Si falló algo, 0: lo vuelve a pedir enseguida.
+        initialSecondsLeft={dataUrl ? ((secondsLeft as number) ?? 0) : 0}
         periodSeconds={periodSeconds}
       />
 

@@ -49,10 +49,9 @@ export default async function PanelLayout({
     supabase.from("admins").select("full_name, email").eq("user_id", userId).maybeSingle(),
   ]);
 
-  if (!role) {
-    await supabase.auth.signOut();
-    redirect("/login");
-  }
+  // Sin signOut(): acá no se pueden borrar las cookies, y si el rol no llegó
+  // por un error momentáneo, cerraría la sesión en todos los equipos.
+  if (!role) redirect("/login");
 
   // El celular del mostrador no es staff: lo único que puede ver es el QR.
   // (En la base tampoco puede leer nada: sql/38_rol_celular.sql.)

@@ -8,8 +8,16 @@ import { useEffect, useRef, useState } from "react";
 // mientras viajaba el pedido a Supabase.
 const PREFETCH_LEAD = 6;
 
+// Segundos sin poder renovar el QR vencido antes de taparlo con un aviso.
+const EXPIRED_AFTER = 3;
+
 async function fetchQr(next = false): Promise<{ dataUrl: string; secondsLeft: number }> {
-  const res = await fetch(`/panel/acceso/qr${next ? "?next=1" : ""}`, { cache: "no-store" });
+  const res = await fetch(`/panel/acceso/qr${next ? "?next=1" : ""}`, {
+    cache: "no-store",
+    // Un pedido colgado frenaría los reintentos.
+    signal: AbortSignal.timeout(10_000),
+  });
+  if (!res.ok) throw new Error(`QR: ${res.status}`);
   return res.json();
 }
 
@@ -49,6 +57,9 @@ export function RotatingQR({
     prefetching.current = true;
     fetchQr(true)
       .then(({ dataUrl, secondsLeft }) => {
+        // El server ya cambió de ventana (pasa al volver de un corte): este
+        // QR es el que sigue al vigente, y en pantalla quedó el anterior.
+        if (secondsLeft > PREFETCH_LEAD + 2) return refresh();
         nextDataUrl.current = dataUrl;
         setSecondsLeft((s) => (Math.abs(s - secondsLeft) > 2 ? secondsLeft : s));
       })
@@ -87,7 +98,8 @@ export function RotatingQR({
 
   useEffect(() => {
     const id = setInterval(() => {
-      setSecondsLeft((s) => Math.max(-1, s - 1));
+      // Sin piso: cada segundo bajo 0 vuelve a intentar (ver el efecto de abajo).
+      setSecondsLeft((s) => s - 1);
     }, 1000);
 
     function onVisible() {
@@ -116,16 +128,26 @@ export function RotatingQR({
   const shown = Math.max(0, secondsLeft);
   const pct = Math.max(0, Math.min(100, (shown / periodSeconds) * 100));
   const low = pct <= 20;
+  const unavailable = !dataUrl || secondsLeft < -EXPIRED_AFTER;
 
   return (
     <div className="card p-4 sm:p-6 flex flex-col items-center gap-5 w-full max-w-xl">
       <div className="w-full bg-white p-3 sm:p-4 rounded-control">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={dataUrl}
-          alt="QR para registrar la entrada al gimnasio"
-          className="w-full rounded-sm"
-        />
+        {unavailable ? (
+          <p
+            role="status"
+            className="aspect-square flex items-center justify-center text-center text-balance text-title font-semibold text-black"
+          >
+            No se pudo actualizar el QR. Reintentando…
+          </p>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={dataUrl}
+            alt="QR para registrar la entrada al gimnasio"
+            className="w-full rounded-sm"
+          />
+        )}
       </div>
 
       <div className="w-full space-y-3">
@@ -145,7 +167,7 @@ export function RotatingQR({
                 low ? "bg-plate-red" : "bg-plate-green"
               }`}
             />
-            Se renueva solo
+            {unavailable ? "Sin conexión con el QR" : "Se renueva solo"}
           </span>
           <span
             className={`num text-title font-semibold ${low ? "text-plate-red" : "text-txt"}`}

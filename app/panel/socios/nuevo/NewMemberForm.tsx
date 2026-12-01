@@ -228,8 +228,7 @@ export function NewMemberForm({
             <div>
               <h2 className="h3">Activar pase ahora</h2>
               <p className="mt-1 text-tiny text-txt-faint">
-                Opcional. Arranca hoy (o la fecha que elijas) y vence el mismo día del mes
-                siguiente.
+                Opcional. Arranca hoy (o la fecha que elijas). El vencimiento depende del plan.
               </p>
             </div>
 

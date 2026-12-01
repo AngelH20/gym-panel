@@ -5,9 +5,13 @@ import QRCode from "qrcode";
  * en el servidor al cargar la pantalla y una vez por minuto en el polling de
  * RotatingQR. En SVG cuesta ~0,3 ms de CPU contra ~30 ms del PNG de 720 px
  * que se usaba antes, pesa la mitad y se ve nítido a cualquier tamaño.
+ *
+ * Sin token devuelve "": un QR con el token vacío se ve bien pero no sirve.
  */
-export async function qrDataUrl(text: string): Promise<string> {
-  const svg = await QRCode.toString(text, {
+export async function qrDataUrl(token: string | null): Promise<string> {
+  if (!token) return "";
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  const svg = await QRCode.toString(`${siteUrl}/c?t=${token}`, {
     type: "svg",
     margin: 1,
     color: { dark: "#16191A", light: "#FBFBFA" },

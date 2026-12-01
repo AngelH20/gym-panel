@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getCurrentAdminRole } from "@/lib/supabase/role";
 import { qrDataUrl } from "@/lib/qr";
 import { signOut } from "@/app/login/actions";
 import { RotatingQR } from "@/app/panel/acceso/RotatingQR";
@@ -25,41 +26,27 @@ import { SubmitButton } from "@/components/Form";
 export default async function QrMovilPage() {
   const supabase = await createClient();
 
-  // Todo junto: la validación de sesión y los datos del QR son viajes
-  // independientes a Supabase, no hace falta encadenarlos.
+  // Todo junto: el rol y los datos del QR son viajes independientes a
+  // Supabase, no hace falta encadenarlos.
   const [
-    {
-      data: { user },
-    },
-    { data: role },
+    role,
     { data: token },
     { data: secondsLeft },
     { data: rotateSeconds },
   ] = await Promise.all([
-    supabase.auth.getUser(),
-    supabase.rpc("current_admin_role"),
+    getCurrentAdminRole(),
     supabase.rpc("current_qr_token"),
     supabase.rpc("qr_token_seconds_left"),
     // Función y no settings directo: el celular no puede leer settings.
     supabase.rpc("qr_rotate_seconds"),
   ]);
 
-  if (!user) {
-    redirect("/login?volver=/qr-movil");
-  }
-
-  // Cualquier rol del panel o el celular. Sin rol (no está en admins), afuera.
-  if (!role) {
-    await supabase.auth.signOut();
-    redirect("/login?volver=/qr-movil");
-  }
+  // Cualquier rol del panel o el celular. Sin sesión o sin rol, afuera.
+  if (!role) redirect("/login?volver=/qr-movil");
 
   const isQrDevice = role === "celular";
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-  const url = `${siteUrl}/c?t=${token ?? ""}`;
-
-  const dataUrl = await qrDataUrl(url);
+  const dataUrl = await qrDataUrl(token);
 
   const periodSeconds = Math.max(5, Number(rotateSeconds ?? 60));
 
@@ -77,7 +64,8 @@ export default async function QrMovilPage() {
 
       <RotatingQR
         initialDataUrl={dataUrl}
-        initialSecondsLeft={(secondsLeft as number) ?? periodSeconds}
+        // Si falló algo, 0: lo vuelve a pedir enseguida.
+        initialSecondsLeft={dataUrl ? ((secondsLeft as number) ?? 0) : 0}
         periodSeconds={periodSeconds}
       />
 
