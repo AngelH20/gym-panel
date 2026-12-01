@@ -1,6 +1,9 @@
 node_modules
 .next
 .env.local
+.env.development.local
+supabase/.temp/
+supabase/.branches/
 .DS_Store
 *.tsbuildinfo
 next-env.d.ts
