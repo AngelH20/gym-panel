@@ -45,6 +45,30 @@ npm run dev
 
 Abrí http://localhost:3000 → te redirige a `/login`.
 
+## Base de prueba local
+
+Para probar sin tocar la base real. Es un Supabase completo en tu compu, con
+datos inventados. Necesita [Docker Desktop](https://www.docker.com/products/docker-desktop/)
+abierto, con unos 7 GB de RAM disponibles.
+
+```bash
+npm run db:prueba
+npm run dev
+```
+
+`db:prueba` **borra y vuelve a crear la base local**, ejecuta `sql/tests/`,
+crea una cuenta por rol (`dueno@prueba.local`, etc.; la contraseña está en
+`scripts/base-de-prueba.mjs`) y genera `.env.development.local`.
+
+- Para apagarla sin perder los datos: `npx supabase@3.4.0 stop`. Para volver a
+  prenderla: `npx supabase@3.4.0 start`.
+- `npm run dev` tiene que mostrar `.env.development.local` al arrancar. Si no
+  aparece, está usando `.env.local`, que puede apuntar a la base real.
+- `npm run build` y `npm start` **no usan la base de prueba**: leen `.env.local`.
+- Para probar el check-in, entrá a `/c`: la base local no pide el QR.
+- **Nunca corras todos los scripts de `sql/` en la base real:** `07_dni_strict.sql`
+  borra todos los socios. Tampoco uses `supabase link` en este proyecto.
+
 ## Estructura
 
 ```
