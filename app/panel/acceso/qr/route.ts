@@ -46,16 +46,13 @@ export async function GET(request: Request) {
   if (tokenError) console.error("[qr] current_qr_token:", tokenError);
   if (secondsError) console.error("[qr] qr_token_seconds_left:", secondsError);
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-  const url = `${siteUrl}/c?t=${token ?? ""}`;
-
-  const dataUrl = await qrDataUrl(url);
+  // Con error, RotatingQR reintenta en vez de mostrar un QR que no sirve.
+  if (!token || secondsLeft == null) {
+    return NextResponse.json({ error: "QR no disponible" }, { status: 503, headers: NO_STORE });
+  }
 
   return NextResponse.json(
-    {
-      dataUrl,
-      secondsLeft: (secondsLeft as number) ?? 60,
-    },
+    { dataUrl: await qrDataUrl(token), secondsLeft },
     { headers: NO_STORE }
   );
 }

@@ -137,12 +137,7 @@ export async function updateSession(request: NextRequest) {
     return applySecurityHeaders(NextResponse.redirect(url), nonce);
   }
 
-  if (user && path === "/login") {
-    const url = request.nextUrl.clone();
-    url.pathname = "/panel";
-    url.search = "";
-    return applySecurityHeaders(NextResponse.redirect(url), nonce);
-  }
-
+  // /login -> /panel lo decide app/login/page.tsx, que mira el rol: un JWT
+  // puede seguir siendo válido después de que se borra la cuenta.
   return applySecurityHeaders(response, nonce);
 }

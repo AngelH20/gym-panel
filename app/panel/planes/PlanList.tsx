@@ -97,23 +97,14 @@ function PlanRow({
         </div>
       </div>
 
-      {/* Los dos números que definen el plan, con peso propio */}
-      <div className="mt-4 flex items-baseline gap-6">
-        <div>
-          <span className="num text-huge font-semibold">
-            {plan.uses_per_period}
-          </span>
-          <span className="ml-1.5 text-tiny text-txt-soft">entradas</span>
-        </div>
-        <div>
-          <span className="num text-base font-medium text-txt-faint">
-            {plan.period_days}
-          </span>
-          <span className="ml-1.5 text-tiny text-txt-faint">días (sin efecto)</span>
-        </div>
+      <div className="mt-4">
+        <span className="num text-huge font-semibold">{plan.uses_per_period}</span>
+        <span className="ml-1.5 text-tiny text-txt-soft">entradas</span>
       </div>
       <p className="mt-2 text-micro text-txt-faint">
-        No depende de este número: vence el mismo día del mes siguiente al que paga.
+        {plan.period === "day"
+          ? "Vence el mismo día de la fecha de pago."
+          : "Vence el mismo día del mes siguiente a la fecha de pago."}
       </p>
 
       {(plan.price_cash_cents != null || plan.price_transfer_cents != null) && (
@@ -242,7 +233,7 @@ function PlanForm({ plan, onDone }: { plan?: Plan; onDone: () => void }) {
 
         <Field
           label="Días de duración"
-          hint="No afecta el vencimiento: depende del día en que paga."
+          hint="Con 1, vence el mismo día. Con 2 o más, vence el mismo día del mes siguiente."
         >
           <input
             {...bind("period_days")}

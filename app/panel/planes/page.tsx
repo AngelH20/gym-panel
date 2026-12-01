@@ -41,7 +41,7 @@ export default async function PlanesPage() {
     <div className="space-y-6">
       <PageHeader
         title="Planes"
-        description="Cuántas entradas trae cada pase. El vencimiento no se toca acá: depende del día en que paga cada socio."
+        description="Cuántas entradas trae cada pase y cuándo vence."
       />
 
       <PlanList plans={plans} usage={usage} />

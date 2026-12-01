@@ -1,0 +1,14 @@
+# Solo para la base de prueba local (npm run db:prueba). No vincular este
+# proyecto con "supabase link": la base real no se maneja desde acá.
+project_id = "gym-panel-prueba"
+
+[db]
+major_version = 17
+
+[auth]
+enable_signup = false
+
+# En Windows, su servicio de registros (vector) no puede leer Docker y se
+# reinicia sin parar. La app no lo usa.
+[analytics]
+enabled = false

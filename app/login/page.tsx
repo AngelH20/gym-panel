@@ -1,4 +1,7 @@
 import type { Metadata } from "next";
+import { redirect } from "next/navigation";
+import { getSessionClaims } from "@/lib/supabase/claims";
+import { getCurrentAdminRole } from "@/lib/supabase/role";
 import { LoginForm } from "./LoginForm";
 import { LegalFooter } from "@/components/LegalFooter";
 
@@ -25,6 +28,10 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ volver?: string }>;
 }) {
+  // Mismo chequeo que el layout de /panel y /qr-movil (el rol, no solo la
+  // sesión): si fueran distintos, se redirigirían entre sí sin parar.
+  if ((await getSessionClaims()) && (await getCurrentAdminRole())) redirect("/panel");
+
   const { volver } = await searchParams;
 
   return (
