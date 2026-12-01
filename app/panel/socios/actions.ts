@@ -197,12 +197,17 @@ export async function createMember(_prev: unknown, formData: FormData): Promise<
 
   // Si es familiar de otro socio, lo vinculamos antes de vender: el pack
   // familiar solo se puede vender si la familia ya tiene 3 integrantes.
+  // Lo que falle desde acá se avisa en la ficha: el socio ya quedó creado.
+  const avisos = new URLSearchParams();
   if (relative_id) {
     const { error: linkError } = await supabase.rpc("link_family_member", {
       p_member_id: member.id,
       p_relative_id: relative_id,
     });
-    if (linkError) console.error("[socios] Error al vincular familiar:", linkError);
+    if (linkError) {
+      console.error("[socios] Error al vincular familiar:", linkError);
+      avisos.append("aviso", "familia_no_vinculada");
+    }
   }
 
   // Si eligió un plan en el alta, le activamos el pase y registramos el cobro.
@@ -216,13 +221,12 @@ export async function createMember(_prev: unknown, formData: FormData): Promise<
     });
     if (sellError) {
       console.error("[socios] Error al cobrar el pase del alta:", sellError);
-      revalidatePath("/panel/socios");
-      redirect(`/panel/socios/${member.id}?aviso=pase_no_activado`);
+      avisos.append("aviso", "pase_no_activado");
     }
   }
 
   revalidatePath("/panel/socios");
-  redirect(`/panel/socios/${member.id}`);
+  redirect(`/panel/socios/${member.id}${avisos.size ? `?${avisos}` : ""}`);
 }
 
 export async function updateMember(_prev: unknown, formData: FormData): Promise<Result> {
@@ -240,7 +244,6 @@ export async function updateMember(_prev: unknown, formData: FormData): Promise<
     phone: readText(formData, "phone"),
     email: readText(formData, "email"),
     photo_url: readText(formData, "photo_url"),
-    notes: readText(formData, "notes"),
     welcome_message: readText(formData, "welcome_message"),
   };
   const textError = memberTextError(texts);

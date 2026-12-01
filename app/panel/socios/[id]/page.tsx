@@ -6,6 +6,7 @@ import type { MemberOverview, Membership, Plan } from "@/lib/types";
 import { isManagerRole } from "@/lib/roles";
 import { formatDate, formatDateTime, todayLocal } from "@/lib/labels";
 import { Avatar } from "@/components/Avatar";
+import { FormError } from "@/components/Form";
 import { BackLink } from "@/components/PageHeader";
 import { StatusBadge } from "@/components/StatusBadge";
 import { UsesTally } from "@/components/UsesTally";
@@ -24,10 +25,12 @@ const MEMBER_DETAIL_COLUMNS =
 
 export default async function SocioPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ aviso?: string | string[] }>;
 }) {
-  const { id } = await params;
+  const [{ id }, { aviso }] = await Promise.all([params, searchParams]);
   const supabase = await createClient();
 
   // Para el pack familiar: quién es familia de quién, y a quién se lo puede
@@ -97,6 +100,12 @@ export default async function SocioPage({
       ? activeMembership.paused_until
       : null;
 
+  // Lo que falló en el alta (createMember). Se deja de mostrar cuando se
+  // resuelve: el aviso sigue en la URL y podría llevar a cobrar dos veces.
+  const avisos = [aviso].flat();
+  const saleFailed = avisos.includes("pase_no_activado") && history?.length === 0;
+  const linkFailed = avisos.includes("familia_no_vinculada") && !familyId;
+
   // El socio cuenta: una familia de 2 más él son 3, y ahí ya va el pack.
   const familySize = familyId ? familyIds.length + 1 : 1;
   const sellablePlans = ((plans ?? []) as Plan[]).filter(
@@ -130,6 +139,13 @@ export default async function SocioPage({
           />
         </div>
       </div>
+
+      {saleFailed && (
+        <FormError message="El socio se creó, pero el cobro NO se registró y no tiene pase. Revisá que la caja esté abierta y volvé a cobrar desde esta ficha." />
+      )}
+      {linkFailed && (
+        <FormError message="El socio se creó, pero no se pudo vincular con su familiar. Vinculalo desde Familia, en esta ficha." />
+      )}
 
       {/*
         Dos columnas en escritorio (una en celular). La izquierda es lo que
@@ -212,7 +228,12 @@ export default async function SocioPage({
               member={m}
               plans={sellablePlans}
               today={today}
-              latestMembership={(history?.[0] as Membership | undefined) ?? null}
+              // Nunca uno anulado: corregirle el vencimiento lo reactivaba.
+              latestMembership={
+                activeMembership ??
+                ((history ?? []) as Membership[]).find((h) => h.status !== "cancelled") ??
+                null
+              }
               role={role}
               familySize={familySize}
             />

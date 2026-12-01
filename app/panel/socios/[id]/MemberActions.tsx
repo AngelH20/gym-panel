@@ -47,8 +47,9 @@ export function MemberActions({
   // Un pase pausado sigue vigente: se renueva, no se "activa".
   const needsRenewal =
     member.effective_status !== "active" && member.effective_status !== "paused";
-  // Entradas del pase vigente que se perderían al cobrar uno nuevo.
-  const remainingUses = needsRenewal ? 0 : member.uses_remaining ?? 0;
+  // Entradas que se perderían al cobrar otro pase. Mira el vencimiento y no el
+  // estado: un socio suspendido puede tener un pase vigente.
+  const remainingUses = (member.days_left ?? -1) >= 0 ? member.uses_remaining ?? 0 : 0;
 
   const [state, action] = useActionState(sellMembership, null);
   const [statusState, statusAction] = useActionState(setMemberStatus, null);
@@ -202,12 +203,8 @@ export function MemberActions({
                     <span className="num font-medium text-txt">
                       {remainingUses} {remainingUses === 1 ? "entrada" : "entradas"}
                     </span>
-                    {member.plan_name && <> de {member.plan_name}</>}
-                    {member.period_end && (
-                      <>
-                        {" "}hasta el <span className="num font-medium text-txt">{formatDate(member.period_end)}</span>
-                      </>
-                    )}
+                    {" "}de {member.plan_name}
+                    {" "}hasta el <span className="num font-medium text-txt">{formatDate(member.period_end)}</span>
                     . Si cobrás este pase, {remainingUses === 1 ? "la pierde" : "las pierde"}.
                   </span>
                 </p>
