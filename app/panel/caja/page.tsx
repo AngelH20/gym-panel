@@ -77,14 +77,14 @@ export default async function CajaPage({
   if (!showVoids && !showManage) preloadUnclosedRegisters();
 
   const [
-    { data: paymentsRaw },
-    { data: closingRaw },
-    { data: openingRaw },
-    { data: historyRaw },
+    { data: paymentsRaw, error: paymentsError },
+    { data: closingRaw, error: closingError },
+    { data: openingRaw, error: openingError },
+    { data: historyRaw, error: historyError },
     role,
-    { data: voidsRaw },
-    movements,
-    voidedMovements,
+    { data: voidsRaw, error: voidsError },
+    { data: movementsRaw, error: movementsError },
+    { data: voidedMovementsRaw, error: voidedMovementsError },
   ] = await Promise.all([
       supabase
         .from("payments")
@@ -108,16 +108,31 @@ export default async function CajaPage({
             .not("voided_at", "is", null)
             .order("voided_at", { ascending: false })
             .limit(100)
-        : Promise.resolve({ data: [] as PaymentRow[] }),
-      // Gastos e ingresos del día. Si la tabla todavía no existe, vienen vacíos.
+        : Promise.resolve({ data: [] as PaymentRow[], error: null }),
+      // Gastos e ingresos del día.
       fetchCashMovements(supabase, date),
-      showVoids ? fetchVoidedCashMovements(supabase) : Promise.resolve([] as CashMovement[]),
+      showVoids
+        ? fetchVoidedCashMovements(supabase)
+        : Promise.resolve({ data: [] as CashMovement[], error: null }),
     ]);
+
+  // Sin alguno de estos datos, los totales quedan mal: mejor mostrar el error.
+  const error =
+    paymentsError ??
+    closingError ??
+    openingError ??
+    historyError ??
+    voidsError ??
+    movementsError ??
+    voidedMovementsError;
+  if (error) throw new Error(`Caja: ${error.message}`);
 
   const payments = (paymentsRaw ?? []) as PaymentRow[];
   const closing = closingRaw as CashClosing | null;
   const opening = openingRaw as CashOpening | null;
   const history = (historyRaw ?? []) as CashClosing[];
+  const movements = (movementsRaw ?? []) as CashMovement[];
+  const voidedMovements = (voidedMovementsRaw ?? []) as CashMovement[];
   const isManager = isManagerRole(role);
   const active = payments.filter((p) => !p.voided_at);
 

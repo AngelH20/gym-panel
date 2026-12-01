@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { startTransition, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { IconAlert } from "@/components/icons";
 
 /**
@@ -14,6 +15,15 @@ export default function PanelError({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const router = useRouter();
+
+  // reset() solo vuelve a dibujar el mismo error: refresh() pide los datos.
+  const retry = () =>
+    startTransition(() => {
+      router.refresh();
+      reset();
+    });
+
   useEffect(() => {
     console.error("[panel error boundary]", error);
   }, [error]);
@@ -35,7 +45,7 @@ export default function PanelError({
       </div>
 
       <div className="flex gap-2">
-        <button type="button" onClick={() => reset()} className="btn-primary">
+        <button type="button" onClick={retry} className="btn-primary">
           Reintentar
         </button>
         <a href="/panel" className="btn-ghost">

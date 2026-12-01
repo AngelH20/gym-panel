@@ -88,7 +88,7 @@ export default async function PanelHome() {
   const [
     { data },
     weekStats,
-    { data: weekPayments },
+    { data: weekPayments, error: paymentsError },
   ] = await Promise.all([
       supabase.from("member_overview").select(DASHBOARD_COLUMNS).is("archived_at", null),
       // Entradas por día, ya contadas en Postgres (sql/50; ver
@@ -103,6 +103,8 @@ export default async function PanelHome() {
         .gte("local_date", weekStart)
         .is("voided_at", null),
     ]);
+  // Si no, una falla se vería como "Pagos hoy 0".
+  if (paymentsError) throw new Error(`Cobros: ${paymentsError.message}`);
   const all = (data ?? []) as unknown as DashboardMember[];
   const pagos = (weekPayments ?? []).filter((p) => p.local_date === today);
 

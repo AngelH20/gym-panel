@@ -22,47 +22,25 @@ export type MovementTotals = {
   expenseTransfer: number;
 };
 
-/**
- * Gastos e ingresos de un día. Si la consulta falla (por ejemplo, la tabla
- * todavía no existe porque no se aplicó sql/32), se toma como que no hubo
- * ninguno: la caja tiene que seguir andando igual.
- */
-export async function fetchCashMovements(
-  supabase: Supabase,
-  date: string,
-  ascending = false
-): Promise<CashMovement[]> {
-  try {
-    const { data, error } = await supabase
-      .from("cash_movements")
-      .select("*")
-      .eq("local_date", date)
-      .order("created_at", { ascending });
-    if (error) return [];
-    return (data ?? []) as CashMovement[];
-  } catch {
-    return [];
-  }
+/** Gastos e ingresos de un día. Quien la usa tiene que revisar `error`: una
+ *  lista vacía por una falla da totales incorrectos. */
+export function fetchCashMovements(supabase: Supabase, date: string, ascending = false) {
+  return supabase
+    .from("cash_movements")
+    .select("*")
+    .eq("local_date", date)
+    .order("created_at", { ascending });
 }
 
 /** Movimientos anulados, los más recientes primero (Más opciones → Cobros
- *  anulados). Mismo criterio: si falla, ninguno. */
-export async function fetchVoidedCashMovements(
-  supabase: Supabase,
-  limit = 100
-): Promise<CashMovement[]> {
-  try {
-    const { data, error } = await supabase
-      .from("cash_movements")
-      .select("*")
-      .not("voided_at", "is", null)
-      .order("voided_at", { ascending: false })
-      .limit(limit);
-    if (error) return [];
-    return (data ?? []) as CashMovement[];
-  } catch {
-    return [];
-  }
+ *  anulados). */
+export function fetchVoidedCashMovements(supabase: Supabase, limit = 100) {
+  return supabase
+    .from("cash_movements")
+    .select("*")
+    .not("voided_at", "is", null)
+    .order("voided_at", { ascending: false })
+    .limit(limit);
 }
 
 /** Suma de los movimientos vigentes (sin anulados), por tipo y medio. */
