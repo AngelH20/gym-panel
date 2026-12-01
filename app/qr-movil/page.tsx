@@ -56,10 +56,7 @@ export default async function QrMovilPage() {
 
   const isQrDevice = role === "celular";
 
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
-  const url = `${siteUrl}/c?t=${token ?? ""}`;
-
-  const dataUrl = await qrDataUrl(url);
+  const dataUrl = await qrDataUrl(token);
 
   const periodSeconds = Math.max(5, Number(rotateSeconds ?? 60));
 
@@ -77,7 +74,8 @@ export default async function QrMovilPage() {
 
       <RotatingQR
         initialDataUrl={dataUrl}
-        initialSecondsLeft={(secondsLeft as number) ?? periodSeconds}
+        // Si falló algo, 0: lo vuelve a pedir enseguida.
+        initialSecondsLeft={dataUrl ? ((secondsLeft as number) ?? 0) : 0}
         periodSeconds={periodSeconds}
       />
 
