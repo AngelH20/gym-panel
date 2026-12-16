@@ -86,7 +86,7 @@ export default async function PanelHome() {
   preloadUnclosedRegisters();
 
   const [
-    { data },
+    { data, error: membersError },
     weekStats,
     { data: weekPayments, error: paymentsError },
   ] = await Promise.all([
@@ -103,7 +103,8 @@ export default async function PanelHome() {
         .gte("local_date", weekStart)
         .is("voided_at", null),
     ]);
-  // Si no, una falla se vería como "Pagos hoy 0".
+  // Si no, una falla se vería como "Pagos hoy 0" o listas vacías.
+  if (membersError) throw new Error(`Socios: ${membersError.message}`);
   if (paymentsError) throw new Error(`Cobros: ${paymentsError.message}`);
   const all = (data ?? []) as unknown as DashboardMember[];
   const pagos = (weekPayments ?? []).filter((p) => p.local_date === today);
