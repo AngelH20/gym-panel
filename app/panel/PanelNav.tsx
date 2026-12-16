@@ -65,6 +65,11 @@ const ajustesIcon = (
     <circle cx="10" cy="17" r="2" />
   </>
 );
+const rutinasIcon = (
+  <>
+    <path d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11" strokeLinecap="round" />
+  </>
+);
 const masIcon = (
   <>
     <circle cx="5" cy="12" r="1.4" fill="currentColor" stroke="none" />
@@ -84,6 +89,9 @@ const masIcon = (
 
 type NavLink = { href: string; label: string; short?: string; icon: React.ReactNode };
 
+// Las rutinas de los alumnos viven en otra app (la del entrenador); el profe entra con su cuenta de allá.
+const RUTINAS_URL = "https://caref-green.vercel.app/entrenador";
+
 const DAILY: NavLink[] = [
   { href: "/panel", label: "Inicio", icon: inicioIcon },
   { href: "/panel/socios", label: "Socios", icon: sociosIcon },
@@ -93,6 +101,7 @@ const DAILY: NavLink[] = [
 
 function managementLinks(role: AdminRole | null | undefined): NavLink[] {
   const links: NavLink[] = [
+    { href: RUTINAS_URL, label: "Rutinas", icon: rutinasIcon },
     { href: "/panel/metricas", label: "Métricas", icon: metricasIcon },
     { href: "/panel/cumpleanos", label: "Cumpleaños", icon: cumpleañosIcon },
   ];
