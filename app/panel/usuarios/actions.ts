@@ -94,7 +94,10 @@ export async function createStaffAccount(_prev: unknown, formData: FormData): Pr
   if (insertError) {
     // No dejamos un usuario de Auth huérfano (sin fila en admins, no podría
     // entrar al panel igual, pero queda ocupando el email para siempre).
-    await admin.auth.admin.deleteUser(created.user.id);
+    const { error: cleanupError } = await admin.auth.admin.deleteUser(created.user.id);
+    if (cleanupError) {
+      console.error("[usuarios] No se pudo borrar el usuario de Auth sin cuenta:", cleanupError);
+    }
     if (insertError.code === "23505") return { error: "Ya hay una cuenta con ese email." };
     console.error("[usuarios] Error al guardar la cuenta:", insertError);
     return { error: "No se pudo guardar la cuenta. Probá de nuevo." };
@@ -180,9 +183,9 @@ export async function deleteStaffAccount(_prev: unknown, formData: FormData): Pr
   const userId = deleted[0].user_id as string | null;
   if (userId) {
     const admin = createAdminClient();
-    await admin.auth.admin.deleteUser(userId).catch((e) => {
-      console.error("[usuarios] Error al borrar el usuario de Auth:", e);
-    });
+    // deleteUser devuelve el error, no lo lanza: un .catch nunca lo veía.
+    const { error: authError } = await admin.auth.admin.deleteUser(userId);
+    if (authError) console.error("[usuarios] Error al borrar el usuario de Auth:", authError);
   }
 
   revalidatePath("/panel/usuarios");
