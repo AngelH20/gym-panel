@@ -89,13 +89,16 @@ export default async function SociosPage({
       : query.ilike("full_name", `%${term}%`);
   }
 
-  const [{ data }, { count: archivedCount }] = await Promise.all([
+  const [{ data, error }, { count: archivedCount, error: countError }] = await Promise.all([
     query,
     supabase
       .from("members")
       .select("id", { count: "exact", head: true })
       .not("archived_at", "is", null),
   ]);
+  // Si no, una falla se vería como "no hay socios".
+  const readError = error ?? countError;
+  if (readError) throw new Error(`Socios: ${readError.message}`);
   const all = (data ?? []) as unknown as ListMember[];
 
   const porVencer = all.filter(

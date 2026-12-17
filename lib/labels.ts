@@ -76,24 +76,6 @@ export function formatTime(iso: string | null | undefined): string {
   }).format(new Date(iso));
 }
 
-/** Timestamp -> hora 0-23 en Buenos Aires, para agrupar por franja horaria. */
-export function hourLocal(iso: string): number {
-  const parts = new Intl.DateTimeFormat("en-US", {
-    timeZone: TIMEZONE,
-    hour: "2-digit",
-    hourCycle: "h23",
-  }).formatToParts(new Date(iso));
-  const hour = parts.find((p) => p.type === "hour")?.value ?? "0";
-  return parseInt(hour, 10);
-}
-
-/** "YYYY-MM-DD" -> 0 (lunes) .. 6 (domingo). Mediodía UTC evita corrimientos. */
-export function weekdayIndex(iso: string): number {
-  const [y, m, d] = iso.split("-").map(Number);
-  const jsDay = new Date(Date.UTC(y, m - 1, d, 12)).getUTCDay(); // 0=dom..6=sáb
-  return (jsDay + 6) % 7; // 0=lun..6=dom
-}
-
 export const WEEKDAY_LABELS = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 
 /** Hoy en Buenos Aires, como "YYYY-MM-DD". */

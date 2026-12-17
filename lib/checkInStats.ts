@@ -1,5 +1,4 @@
 import type { createClient } from "@/lib/supabase/server";
-import { hourLocal, weekdayIndex } from "@/lib/labels";
 
 type Supabase = Awaited<ReturnType<typeof createClient>>;
 
@@ -28,65 +27,23 @@ type RpcStats = {
 };
 
 /**
- * Cuenta las entradas desde `from` (inclusive; null = toda la historia).
- *
- * Primero le pide las cuentas a Postgres (checkin_stats, sql/50): vuelve un
- * JSON chico, sin importar cuántas entradas haya. Si esa función todavía no
- * existe en la base (no se corrió sql/50) o falla, hace lo de antes: trae
- * las filas y las cuenta acá. Ojo que esa forma vieja queda limitada por el
- * máximo de filas de la API de Supabase (1000 por defecto) y con períodos
- * largos cuenta de menos: por eso conviene correr sql/50.
+ * Cuenta las entradas desde `from` (inclusive; null = toda la historia), con
+ * checkin_stats (sql/50): Postgres devuelve las cuentas, no las filas. Si
+ * falla, da error: contar las filas acá se cortaba en 1000 y daba totales de menos.
  */
 export async function fetchCheckInStats(
   supabase: Supabase,
   from: string | null
 ): Promise<CheckInStats> {
-  try {
-    const { data, error } = await supabase.rpc("checkin_stats", { p_from: from });
-    if (!error && data) {
-      const s = data as RpcStats;
-      return {
-        total: s.total,
-        uniqueMembers: s.unique_members,
-        earliest: s.earliest,
-        byHour: s.by_hour,
-        byWeekday: s.by_weekday,
-        byDay: s.by_day ?? {},
-      };
-    }
-  } catch {
-    // Sigue con la forma vieja.
-  }
-  return fetchCheckInStatsFromRows(supabase, from);
-}
-
-async function fetchCheckInStatsFromRows(
-  supabase: Supabase,
-  from: string | null
-): Promise<CheckInStats> {
-  let query = supabase
-    .from("check_ins")
-    .select("member_id, checked_in_at, local_date")
-    .order("local_date", { ascending: true });
-  if (from) query = query.gte("local_date", from);
-  const { data } = await query;
-  const rows = data ?? [];
-
-  const byHour = Array.from({ length: 24 }, () => 0);
-  const byWeekday = Array.from({ length: 7 }, () => 0);
-  const byDay: Record<string, number> = {};
-  for (const c of rows) {
-    byHour[hourLocal(c.checked_in_at)]++;
-    byWeekday[weekdayIndex(c.local_date)]++;
-    byDay[c.local_date] = (byDay[c.local_date] ?? 0) + 1;
-  }
-
+  const { data, error } = await supabase.rpc("checkin_stats", { p_from: from });
+  if (error || !data) throw new Error(`Entradas: ${error?.message ?? "sin respuesta"}`);
+  const s = data as RpcStats;
   return {
-    total: rows.length,
-    uniqueMembers: new Set(rows.map((c) => c.member_id)).size,
-    earliest: rows[0]?.local_date ?? null,
-    byHour,
-    byWeekday,
-    byDay,
+    total: s.total,
+    uniqueMembers: s.unique_members,
+    earliest: s.earliest,
+    byHour: s.by_hour,
+    byWeekday: s.by_weekday,
+    byDay: s.by_day ?? {},
   };
 }

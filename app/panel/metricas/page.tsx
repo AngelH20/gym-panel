@@ -62,7 +62,7 @@ export default async function MetricasPage({
 
   const supabase = await createClient();
 
-  const [{ data: membersRaw }, stats] = await Promise.all([
+  const [{ data: membersRaw, error: membersError }, stats] = await Promise.all([
     // Solo lo que se cuenta acá: con select("*") la vista calculaba por socio
     // entradas de hoy, última entrada y cumpleaños, que esta pantalla no usa.
     supabase
@@ -75,6 +75,8 @@ export default async function MetricasPage({
     fetchCheckInStats(supabase, start),
   ]);
 
+  // Si no, una falla se vería como 0 socios activos.
+  if (membersError) throw new Error(`Socios: ${membersError.message}`);
   const members = (membersRaw ?? []) as Pick<MemberOverview, "effective_status" | "joined_on">[];
 
   const activos = members.filter((m) => m.effective_status === "active").length;

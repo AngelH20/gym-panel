@@ -17,7 +17,7 @@ export default async function CumpleañosPage() {
   const supabase = await createClient();
 
   // Las consultas son independientes: salen juntas.
-  const [{ data }, { count: sinFecha }] = await Promise.all([
+  const [{ data, error }, { count: sinFecha, error: countError }] = await Promise.all([
     supabase
       .from("member_overview")
       .select(
@@ -32,6 +32,9 @@ export default async function CumpleañosPage() {
       .is("birth_date", null)
       .is("archived_at", null),
   ]);
+  // Si no, una falla se vería como "nadie cumple años".
+  const readError = error ?? countError;
+  if (readError) throw new Error(`Cumpleaños: ${readError.message}`);
 
   const all = (data ?? []) as Pick<
     MemberOverview,
