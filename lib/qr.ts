@@ -10,7 +10,12 @@ import QRCode from "qrcode";
  */
 export async function qrDataUrl(token: string | null): Promise<string> {
   if (!token) return "";
-  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
+  // En Vercel, si falta la variable, el dominio de producción: un QR a
+  // localhost se ve bien pero no abre en ningún celular.
+  const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  const siteUrl =
+    process.env.NEXT_PUBLIC_SITE_URL ||
+    (vercelHost ? `https://${vercelHost}` : "http://localhost:3000");
   const svg = await QRCode.toString(`${siteUrl}/c?t=${token}`, {
     type: "svg",
     margin: 1,

@@ -188,7 +188,7 @@ export default async function PanelHome() {
       <UnclosedRegisterBanner />
 
       {/* El día de hoy, de un vistazo */}
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-5 gap-3">
         <StatCard
           label="Entraron hoy"
           value={entraronHoy.length}
@@ -198,7 +198,7 @@ export default async function PanelHome() {
         <StatCard label="Al día" value={activos.length} accent="blue" icon={<IconCheck />} />
         <StatCard label="Vencidos" value={vencidos.length} accent="red" icon={<IconAlert />} />
         <StatCard
-          label="Movimientos hoy"
+          label="Movimientos"
           value={movimientosHoy}
           caption={movimientosHoy > entraronHoy.length ? "incluye reingresos" : undefined}
           accent="blue"
@@ -296,7 +296,7 @@ export default async function PanelHome() {
             action={
               <Link
                 href="/panel/socios?f=inactivos"
-                className="text-tiny font-medium text-plate-blue hover:underline underline-offset-4 shrink-0"
+                className="inline-flex items-center min-h-8 coarse:min-h-11 -my-1.5 -mx-1.5 px-1.5 text-tiny font-medium text-plate-blue hover:underline underline-offset-4 shrink-0"
               >
                 Ver todos
               </Link>
@@ -333,12 +333,12 @@ export default async function PanelHome() {
         <section>
           <div className="flex items-baseline justify-between gap-3 pb-3 border-b border-line">
             <h2 className="h3">Hoy cumplen años 🎂</h2>
-            <Link href="/panel/cumpleanos" className="text-tiny font-medium text-plate-blue hover:underline underline-offset-4 shrink-0">
+            <Link href="/panel/cumpleanos" className="inline-flex items-center min-h-8 coarse:min-h-11 -my-1.5 -mx-1.5 px-1.5 text-tiny font-medium text-plate-blue hover:underline underline-offset-4 shrink-0">
               Ver todos
             </Link>
           </div>
           <p className="mt-2 text-tiny text-txt-faint">
-            Saludalos vos — el kiosco también se lo va a decir cuando entren.
+            Saludalos vos también: la pantalla de entrada los felicita cuando marcan.
           </p>
 
           <ul className="mt-1 grid grid-cols-1 gap-x-8 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">

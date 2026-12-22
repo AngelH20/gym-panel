@@ -148,7 +148,7 @@ export async function signIn(_prev: unknown, formData: FormData) {
     console.error("[login] Error al verificar admin:", rpcError);
     // La contraseña era correcta: no es un intento de adivinarla.
     await limiter.discard();
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     return { error: "No se pudo verificar tu acceso al panel. Probá de nuevo en un momento." };
   }
 
@@ -158,7 +158,7 @@ export async function signIn(_prev: unknown, formData: FormData) {
     // contraseña mal puesta, para no confirmarle que sus credenciales sirven.
     console.error("[login] Usuario autenticado que no está en admins:", email);
     // La reserva queda: cuenta como intento fallido.
-    await supabase.auth.signOut();
+    await supabase.auth.signOut({ scope: "local" });
     return { error: BAD_CREDENTIALS };
   }
 
@@ -170,7 +170,7 @@ export async function signIn(_prev: unknown, formData: FormData) {
 
 export async function signOut() {
   const supabase = await createClient();
-  await supabase.auth.signOut();
+  await supabase.auth.signOut({ scope: "local" });
   revalidatePath("/", "layout");
   redirect("/login");
 }

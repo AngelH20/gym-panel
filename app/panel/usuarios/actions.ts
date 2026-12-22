@@ -73,13 +73,13 @@ export async function createStaffAccount(_prev: unknown, formData: FormData): Pr
   if (createError) {
     const msg = createError.message.toLowerCase();
     if (msg.includes("already") || msg.includes("registered")) {
-      return { error: "Ya existe un usuario de Supabase Auth con ese email." };
+      return { error: "Ya hay una cuenta con ese email." };
     }
     // El texto crudo de Supabase Auth (políticas de contraseña, límites,
     // configuración) queda en el log, no en pantalla.
     console.error("[usuarios] Error al crear el usuario de Auth:", createError);
     if (msg.includes("password")) {
-      return { error: "Supabase rechazó la contraseña. Probá con una más larga o más difícil." };
+      return { error: "Esa contraseña no sirve. Probá con una más larga o más difícil." };
     }
     return { error: "No se pudo crear el usuario. Probá de nuevo en un momento." };
   }

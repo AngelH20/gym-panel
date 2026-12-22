@@ -256,7 +256,9 @@ export default async function SociosPage({
                 ? "No hay socios dados de baja"
                 : f === "inactivos"
                   ? "Nadie inactivo"
-                  : "Todavía no hay socios"
+                  : f !== "todos"
+                    ? "Nadie en este filtro"
+                    : "Todavía no hay socios"
           }
           description={
             q
@@ -265,10 +267,12 @@ export default async function SociosPage({
                 ? "Cuando des de baja a alguien desde su ficha, aparece acá y lo podés reactivar."
                 : f === "inactivos"
                   ? `Todos los que tienen el pase al día vinieron en los últimos ${INACTIVE_DAYS} días.`
-                  : "Cargá el primero y en el mismo paso le activás el pase."
+                  : f !== "todos"
+                    ? "Probá con otro filtro o mirá Todos."
+                    : "Cargá el primero y en el mismo paso le activás el pase."
           }
         >
-          {!q && !showArchived && f !== "inactivos" && (
+          {!q && f === "todos" && (
             <Link href="/panel/socios/nuevo" className="btn-primary">
               Cargar socio
             </Link>
@@ -297,18 +301,20 @@ export default async function SociosPage({
 
                 <span className="min-w-0 flex-1 truncate font-medium">{m.full_name}</span>
 
-                <StatusBadge status={m.effective_status} />
+                <span className="lg:w-24 shrink-0">
+                  <StatusBadge status={m.effective_status} />
+                </span>
 
                 <span className="hidden sm:block w-32 shrink-0 truncate text-tiny text-txt-faint">
                   {m.plan_name ?? "Sin plan"}
                 </span>
 
                 {m.uses_total != null && m.uses_remaining != null ? (
-                  <span className="hidden md:block w-24 shrink-0 num text-tiny text-txt-soft text-right">
+                  <span className="hidden md:block w-12 lg:w-24 shrink-0 num text-tiny text-txt-soft text-right">
                     {m.uses_remaining}/{m.uses_total}
                   </span>
                 ) : (
-                  <span className="hidden md:block w-24 shrink-0" />
+                  <span className="hidden md:block w-12 lg:w-24 shrink-0" />
                 )}
 
                 <span className="hidden lg:block w-24 shrink-0 text-right num text-tiny text-txt-faint">
@@ -319,7 +325,7 @@ export default async function SociosPage({
           ))}
         </ul>
       ) : (
-        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
+        <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
           {members.map((m) => (
             <li key={m.id}>
               <Link href={`/panel/socios/${m.id}`} className="card-link h-full px-4 py-3.5">
@@ -348,7 +354,7 @@ export default async function SociosPage({
                   </div>
 
                   {m.uses_total != null && m.uses_remaining != null && (
-                    <div className="w-20 sm:w-28 shrink-0">
+                    <div className="w-24 shrink-0">
                       <UsesTally
                         total={m.uses_total}
                         remaining={m.uses_remaining}

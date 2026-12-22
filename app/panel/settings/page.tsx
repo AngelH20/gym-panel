@@ -16,6 +16,10 @@ import {
 } from "@/lib/customTheme";
 import { PageHeader } from "@/components/PageHeader";
 
+/** El color que se ve ahora: los de fábrica cambian entre claro y oscuro. */
+const currentColor = (cssVar: string) =>
+  getComputedStyle(document.documentElement).getPropertyValue(cssVar).trim();
+
 export default function SettingsPage() {
   const [theme, setTheme] = useState<CustomTheme>({ colors: {}, fontScale: DEFAULT_FONT_SCALE });
   const [ready, setReady] = useState(false);
@@ -36,6 +40,8 @@ export default function SettingsPage() {
   }
 
   function resetColor(cssVar: string) {
+    // Antes de redibujar, para que currentColor lea el de fábrica.
+    document.documentElement.style.removeProperty(cssVar);
     setTheme((prev) => {
       const colors = { ...prev.colors };
       delete colors[cssVar];
@@ -60,7 +66,7 @@ export default function SettingsPage() {
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {COLOR_TOKENS.map((token) => {
-            const value = theme.colors[token.cssVar] ?? token.default;
+            const value = theme.colors[token.cssVar] ?? ((ready && currentColor(token.cssVar)) || token.default);
             const [r, g, b] = value.split(/\s+/).map(Number);
             const customized = Boolean(theme.colors[token.cssVar]);
 
@@ -100,14 +106,15 @@ export default function SettingsPage() {
                   ))}
                 </div>
 
-                <button
-                  type="button"
-                  onClick={() => resetColor(token.cssVar)}
-                  disabled={!customized}
-                  className="min-h-8 text-tiny font-medium text-txt-soft hover:text-txt underline-offset-4 hover:underline transition-colors disabled:opacity-0"
-                >
-                  Restablecer
-                </button>
+                {customized && (
+                  <button
+                    type="button"
+                    onClick={() => resetColor(token.cssVar)}
+                    className="min-h-8 coarse:min-h-11 text-tiny font-medium text-txt-soft hover:text-txt underline-offset-4 hover:underline transition-colors"
+                  >
+                    Restablecer
+                  </button>
+                )}
               </div>
             );
           })}
@@ -119,12 +126,13 @@ export default function SettingsPage() {
         <div className="flex items-center gap-4">
           <input
             type="range"
+            aria-label="Tamaño de letra"
             min={85}
             max={130}
             step={5}
             value={theme.fontScale}
             onChange={(e) => setTheme((prev) => ({ ...prev, fontScale: Number(e.target.value) }))}
-            className="w-full accent-plate-blue"
+            className="w-full min-h-8 coarse:min-h-11 accent-plate-blue"
           />
           <span className="font-mono text-tiny text-txt-soft w-12 text-right shrink-0">
             {theme.fontScale}%

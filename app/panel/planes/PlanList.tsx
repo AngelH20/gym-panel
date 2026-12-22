@@ -16,7 +16,7 @@ export function PlanList({
   const [editing, setEditing] = useState<string | "new" | null>(null);
 
   return (
-    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3 lg:items-start">
+    <div className="grid grid-cols-1 gap-3 lg:grid-cols-2 2xl:grid-cols-3">
       {plans.length === 0 && editing !== "new" && (
         <div className="lg:col-span-2 2xl:col-span-3">
           <EmptyState
@@ -79,11 +79,13 @@ function PlanRow({
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   return (
-    <div className={`card h-full p-5 ${plan.is_active ? "" : "opacity-65"}`}>
+    <div className={`card h-full p-5 flex flex-col ${
+        plan.is_active ? "" : "border-dashed border-line-strong bg-surface-sunk"
+      }`}>
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0">
           <div className="flex items-center gap-2">
-            <h2 className="h3 truncate">{plan.name}</h2>
+            <h2 className={`h3 truncate ${plan.is_active ? "" : "text-txt-soft"}`}>{plan.name}</h2>
             {!plan.is_active && (
               <span className="badge border-line-strong bg-surface-sunk text-txt-soft">
                 Inactivo
@@ -99,7 +101,9 @@ function PlanRow({
 
       <div className="mt-4">
         <span className="num text-huge font-semibold">{plan.uses_per_period}</span>
-        <span className="ml-1.5 text-tiny text-txt-soft">entradas</span>
+        <span className="ml-1.5 text-tiny text-txt-soft">
+          {plan.uses_per_period === 1 ? "entrada" : "entradas"}
+        </span>
       </div>
       <p className="mt-2 text-micro text-txt-faint">
         {plan.period === "day"
@@ -126,7 +130,9 @@ function PlanRow({
         </p>
       )}
 
-      <div className="mt-4 pt-4 border-t border-line flex flex-wrap items-center gap-2">
+      {/* mt-auto: los botones quedan alineados entre tarjetas vecinas. */}
+      <div className="h-4" aria-hidden="true" />
+      <div className="mt-auto pt-4 border-t border-line flex flex-wrap items-center gap-2">
         {confirmDelete ? (
           // Borrar no tiene vuelta atrás: se confirma en el lugar.
           <form action={deletePlan} className="flex flex-wrap items-center gap-2">

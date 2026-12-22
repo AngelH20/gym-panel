@@ -160,7 +160,7 @@ export function MemberActions({
                 >
                   {plans.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.name} — {p.uses_per_period} entradas
+                      {p.name} · {p.uses_per_period} {p.uses_per_period === 1 ? "entrada" : "entradas"}
                     </option>
                   ))}
                 </select>
@@ -308,9 +308,16 @@ export function MemberActions({
                         defaultValue={latestMembership.plan_id}
                         className="field"
                       >
+                        {/* Sin esta opción, el select mostraba otro plan y
+                            "Guardar plan" lo cambiaba sin querer. */}
+                        {!plans.some((p) => p.id === latestMembership.plan_id) && (
+                          <option value={latestMembership.plan_id}>
+                            Plan actual (ya no está a la venta)
+                          </option>
+                        )}
                         {plans.map((p) => (
                           <option key={p.id} value={p.id}>
-                            {p.name} — {p.uses_per_period} entradas
+                            {p.name} · {p.uses_per_period} {p.uses_per_period === 1 ? "entrada" : "entradas"}
                           </option>
                         ))}
                       </select>

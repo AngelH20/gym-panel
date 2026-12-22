@@ -6,10 +6,9 @@ import { Field, FormError, MoneyInput, SubmitButton } from "@/components/Form";
 import { formatDate, formatMoney } from "@/lib/labels";
 
 /**
- * Siempre visible, esté abierta, cerrada o lo que sea: si la caja ya está
- * cerrada, el propio server action devuelve el error ("La caja de hoy ya
- * está cerrada") en vez de que el botón desaparezca. Es más robusto que
- * ocultar el botón según un estado que el cliente podría tener desactualizado.
+ * Solo aparece con la caja abierta. Si la pantalla quedó vieja y ya se cerró
+ * desde otro lado, el server action devuelve el error ("La caja de hoy ya
+ * está cerrada").
  */
 export function CloseRegisterForm({
   expectedCashCents,

@@ -23,11 +23,12 @@ export default async function PlanesPage() {
   //    los pases de la historia para contarlos acá: crecía sin techo y,
   //    pasado el máximo de filas de la API (1000 por defecto en Supabase),
   //    los números quedaban cortos sin avisar.
-  const [role, { data: plansRaw }] = await Promise.all([
+  const [role, { data: plansRaw, error }] = await Promise.all([
     getCurrentAdminRole(),
     supabase.from("plans").select("*, memberships(count)").order("sort_order").order("name"),
   ]);
   if (!isManagerRole(role)) redirect("/panel");
+  if (error) throw new Error(`Planes: ${error.message}`);
 
   const usage: Record<string, number> = {};
   const plans: Plan[] = ((plansRaw ?? []) as PlanWithUsage[]).map(

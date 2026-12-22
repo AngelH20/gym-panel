@@ -195,6 +195,8 @@ export default async function CajaPage({
   // Apertura + cobros en efectivo + ingresos en efectivo − gastos en efectivo.
   const expectedCashCents =
     (opening?.starting_cash_cents ?? 0) + totals.cash + mov.incomeCash - mov.expenseCash;
+  const rowCount = payments.length + movements.length;
+  const voidedCount = [...payments, ...movements].filter((r) => r.voided_at).length;
   // Un día anterior que quedó abierto: se ofrece cerrarlo desde acá.
   const isPastUnclosed = !isToday && date < today && !!opening && !closing;
 
@@ -271,11 +273,15 @@ export default async function CajaPage({
           <span className="inline-flex items-center gap-1.5 text-tiny font-medium text-txt-soft">
             <span
               className={`size-2 rounded-full ${
-                closing ? "bg-line-strong" : opening ? "bg-plate-green" : "bg-plate-amber"
+                closing
+                  ? "bg-line-strong"
+                  : opening && !isPastUnclosed
+                    ? "bg-plate-green"
+                    : "bg-plate-amber"
               }`}
               aria-hidden="true"
             />
-            {closing ? "Cerrada" : opening ? "Abierta" : "Sin abrir"}
+            {closing ? "Cerrada" : isPastUnclosed ? "Sin cerrar" : opening ? "Abierta" : "Sin abrir"}
           </span>
         </div>
 
@@ -356,7 +362,7 @@ export default async function CajaPage({
           <div className="px-5 py-3 border-t border-line text-tiny text-txt-soft space-y-1">
             <p>
               Cerrada a las {formatTime(closing.closed_at)}
-              {closing.notes ? ` — "${closing.notes}"` : ""}
+              {closing.notes ? `. Notas: ${closing.notes}` : ""}
             </p>
             {closing.counted_cash_cents != null && closing.difference_cents != null && (
               <p>
@@ -383,9 +389,14 @@ export default async function CajaPage({
         >
           {/* Reabrir una caja ya cerrada borra el cierre: solo dueño o programador. */}
           {(!closing || isManager) && (
-            <OpenRegisterForm openedAt={opening && !closing ? opening.opened_at : null} />
+            <OpenRegisterForm
+              // Al cerrar o reabrir arranca de nuevo, con el fondo que corresponde.
+              key={closing ? "reabrir" : "abrir"}
+              openedAt={opening && !closing ? opening.opened_at : null}
+              reopenCashCents={closing ? (opening?.starting_cash_cents ?? null) : null}
+            />
           )}
-          <CloseRegisterForm expectedCashCents={expectedCashCents} />
+          {opening && !closing && <CloseRegisterForm expectedCashCents={expectedCashCents} />}
           {/* Gastos e ingresos: solo con la caja de hoy abierta (la base igual lo exige). */}
           {opening && !closing && <CashMovementForm />}
         </div>
@@ -399,12 +410,15 @@ export default async function CajaPage({
 
       {/* Los dos listados, lado a lado en escritorio para no dejar media
           pantalla vacía */}
-      {/* Los dos listados con la misma altura; cada uno se scrollea por
-          dentro si no entra. */}
-      <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+      {/* Cada uno crece hasta un tope y después se scrollea por dentro. */}
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
       <section className={LIST_CARD}>
         <h2 className="h3 mb-3 shrink-0">
-          Movimientos de esta caja <span className="num font-normal text-txt-faint">{active.length}</span>
+          Movimientos de esta caja{" "}
+          <span className="num font-normal text-txt-faint">
+            {rowCount - voidedCount}
+            {voidedCount > 0 && ` · ${voidedCount} ${voidedCount === 1 ? "anulado" : "anulados"}`}
+          </span>
         </h2>
 
         <MovementsBlock movements={movements} />
@@ -423,8 +437,8 @@ export default async function CajaPage({
             {payments.map((p) => {
               return (
                 <li key={p.id} className="py-3 flex flex-wrap items-center gap-x-3">
-                  <div className={`flex-1 min-w-0 ${p.voided_at ? "opacity-60" : ""}`}>
-                    <p className={`text-base truncate ${p.voided_at ? "line-through" : ""}`}>
+                  <div className="flex-1 min-w-0">
+                    <p className={`text-base truncate ${p.voided_at ? "line-through text-txt-faint" : ""}`}>
                       {memberName(p)}
                     </p>
                     <p className="mt-0.5 text-tiny text-txt-faint">
@@ -435,7 +449,7 @@ export default async function CajaPage({
                       <p className="mt-0.5 text-tiny text-plate-red">
                         Anulado por {p.voided_by_name ?? "un admin"} el{" "}
                         {formatDateTime(p.voided_at)}
-                        {p.void_reason ? ` — "${p.void_reason}"` : ""}
+                        {p.void_reason ? `. Motivo: ${p.void_reason}` : ""}
                       </p>
                     )}
                   </div>
@@ -459,7 +473,7 @@ export default async function CajaPage({
         </h2>
 
         {history.length === 0 ? (
-          <p className="text-base text-txt-soft">Todavía no se cerró ninguna caja.</p>
+          <p className="text-tiny text-txt-faint">Todavía no se cerró ninguna caja.</p>
         ) : (
           <ul className={`datalist ${LIST_SCROLL}`}>
             {history.map((h) => (
@@ -472,7 +486,7 @@ export default async function CajaPage({
                   <p className="mt-0.5 text-tiny text-txt-faint">
                     Efvo. {formatMoney(h.total_cash_cents)} · Transf.{" "}
                     {formatMoney(h.total_transfer_cents)} · {h.payments_count}{" "}
-                    {h.payments_count === 1 ? "venta" : "ventas"}
+                    {h.payments_count === 1 ? "cobro" : "cobros"}
                   </p>
                 </Link>
 
@@ -511,7 +525,7 @@ export default async function CajaPage({
   );
 }
 
-const LIST_CARD = "card p-5 flex flex-col h-[26rem] lg:h-[34rem]";
+const LIST_CARD = "card p-5 flex flex-col max-h-[26rem] lg:max-h-[34rem]";
 const LIST_SCROLL = "flex-1 min-h-0 overflow-y-auto -mr-3 pr-3 [scrollbar-gutter:stable]";
 
 /** Gastos e ingresos del día, arriba de los cobros en "Movimientos de esta
@@ -535,8 +549,8 @@ function MovementRow({ m, action }: { m: CashMovement; action?: React.ReactNode 
   const sign = m.kind === "expense" ? "−" : "+";
   return (
     <li className="py-2.5 flex flex-wrap items-center gap-x-3">
-      <div className={`flex-1 min-w-0 ${voided ? "opacity-60" : ""}`}>
-        <p className={`text-base truncate ${voided ? "line-through" : ""}`}>{m.reason}</p>
+      <div className="flex-1 min-w-0">
+        <p className={`text-base truncate ${voided ? "line-through text-txt-faint" : ""}`}>{m.reason}</p>
         <p className="mt-0.5 text-tiny text-txt-faint">
           {cashMovementKindLabel[m.kind]} · {paymentMethodLabel[m.method]} · {formatTime(m.created_at)}
           {m.created_by_name ? ` · Cargó: ${m.created_by_name}` : ""}
@@ -544,7 +558,7 @@ function MovementRow({ m, action }: { m: CashMovement; action?: React.ReactNode 
         {voided && (
           <p className="mt-0.5 text-tiny text-plate-red">
             Anulado por {m.voided_by_name ?? "un admin"} el {formatDateTime(m.voided_at)}
-            {m.void_reason ? ` — "${m.void_reason}"` : ""}
+            {m.void_reason ? `. Motivo: ${m.void_reason}` : ""}
           </p>
         )}
       </div>

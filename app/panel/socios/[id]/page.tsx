@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getCurrentAdminRole } from "@/lib/supabase/role";
 import type { MemberOverview, Membership, Plan } from "@/lib/types";
 import { isManagerRole } from "@/lib/roles";
+import { isUuid } from "@/lib/actionGuard";
 import { formatDate, formatDateTime, todayLocal } from "@/lib/labels";
 import { Avatar } from "@/components/Avatar";
 import { FormError } from "@/components/Form";
@@ -31,6 +32,7 @@ export default async function SocioPage({
   searchParams: Promise<{ aviso?: string | string[] }>;
 }) {
   const [{ id }, { aviso }] = await Promise.all([params, searchParams]);
+  if (!isUuid(id)) notFound();
   const supabase = await createClient();
 
   // Para el pack familiar: quién es familia de quién, y a quién se lo puede
@@ -42,29 +44,31 @@ export default async function SocioPage({
     .select("id, full_name, family_id")
     .is("archived_at", null)
     .order("full_name")
-    .then(async ({ data: allMembers }) => {
+    .then(async ({ data: allMembers, error: membersError }) => {
+      if (membersError) throw new Error(`Familia: ${membersError.message}`);
       const members = (allMembers ?? []) as FamilyCandidate[];
       const familyId = members.find((x) => x.id === id)?.family_id ?? null;
       const familyIds = familyId
         ? members.filter((x) => x.family_id === familyId && x.id !== id).map((x) => x.id)
         : [];
-      const { data: family } = familyIds.length
+      const { data: family, error: familyError } = familyIds.length
         ? await supabase
             .from("member_overview")
             .select("id, full_name, plan_name, effective_status")
             .in("id", familyIds)
             .order("full_name")
-        : { data: [] };
+        : { data: [], error: null };
+      if (familyError) throw new Error(`Familia: ${familyError.message}`);
       return { members, familyId, familyIds, family };
     });
 
   // Todo junto, el socio incluido: son viajes independientes a Supabase.
   // Antes el socio iba primero y el resto esperaba a que volviera.
   const [
-    { data: member },
-    { data: plans },
-    { data: history },
-    { data: checkIns },
+    { data: member, error: memberError },
+    { data: plans, error: plansError },
+    { data: history, error: historyError },
+    { data: checkIns, error: checkInsError },
     role,
     { members, familyId, familyIds, family },
   ] = await Promise.all([
@@ -86,6 +90,9 @@ export default async function SocioPage({
       familyPromise,
     ]);
 
+  // Sin alguno de estos datos la ficha engaña ("sin pase"): mejor el error.
+  const error = memberError ?? plansError ?? historyError ?? checkInsError;
+  if (error) throw new Error(`Ficha: ${error.message}`);
   if (!member) notFound();
   const m = member as MemberOverview;
 
@@ -141,7 +148,7 @@ export default async function SocioPage({
       </div>
 
       {saleFailed && (
-        <FormError message="El socio se creó, pero el cobro NO se registró y no tiene pase. Revisá que la caja esté abierta y volvé a cobrar desde esta ficha." />
+        <FormError message="El socio se creó, pero el cobro NO se registró y no tiene pase. Revisá que la caja esté abierta y que la fecha de pago no sea muy vieja, y volvé a cobrar desde esta ficha." />
       )}
       {linkFailed && (
         <FormError message="El socio se creó, pero no se pudo vincular con su familiar. Vinculalo desde Familia, en esta ficha." />

@@ -14,12 +14,24 @@ import { formatTime } from "@/lib/labels";
  * a secundario y lo dice: en el celular esta tarjeta queda primera, y un
  * "Abrir caja" azul ahí arriba invitaba a tocarlo de nuevo.
  */
-export function OpenRegisterForm({ openedAt }: { openedAt?: string | null }) {
+export function OpenRegisterForm({
+  openedAt,
+  reopenCashCents,
+}: {
+  openedAt?: string | null;
+  /** Fondo con el que arrancó el día, si la caja ya se cerró: se reabre con
+   *  ese mismo. Contar de nuevo el cajón sumaba dos veces las ventas. */
+  reopenCashCents?: number | null;
+}) {
+  const reopening = reopenCashCents != null;
+  const title = reopening ? "Reabrir caja" : "Abrir caja";
   const [confirm, setConfirm] = useState(false);
   const [state, action] = useActionState(openCashRegister, null);
   // Controlados: React 19 vacía los campos no controlados después de cada
   // envío, también si vuelve un error.
-  const [startingCash, setStartingCash] = useState("");
+  const [startingCash, setStartingCash] = useState(
+    reopening ? String(reopenCashCents / 100) : ""
+  );
   const [notes, setNotes] = useState("");
 
   // Abierta bien: se pliega y queda vacío (antes lo vaciaba React solo).
@@ -35,19 +47,21 @@ export function OpenRegisterForm({ openedAt }: { openedAt?: string | null }) {
     return (
       <div className="card p-5 space-y-3">
         <div>
-          <h2 className="h3">Abrir caja</h2>
+          <h2 className="h3">{title}</h2>
           <p className="mt-1 text-tiny text-txt-soft">
             {openedAt
               ? `Ya está abierta desde las ${formatTime(openedAt)}.`
-              : "Declará el fondo inicial para poder empezar a cobrar."}
+              : reopening
+                ? "Para seguir cargando ventas o gastos de hoy."
+                : "Declará el fondo inicial para poder empezar a cobrar."}
           </p>
         </div>
         <button
           type="button"
           onClick={() => setConfirm(true)}
-          className={openedAt ? "btn-ghost w-full" : "btn-primary w-full"}
+          className={openedAt || reopening ? "btn-ghost w-full" : "btn-primary w-full"}
         >
-          Abrir caja
+          {title}
         </button>
         <FormError message={state?.error} />
       </div>
@@ -56,10 +70,17 @@ export function OpenRegisterForm({ openedAt }: { openedAt?: string | null }) {
 
   return (
     <div className="card p-5 space-y-3">
-      <h2 className="h3">Abrir caja</h2>
+      <h2 className="h3">{title}</h2>
 
       <form action={action} className="space-y-3">
-        <Field label="Fondo inicial" hint="El efectivo que hay en el cajón para arrancar el día.">
+        <Field
+          label="Fondo inicial"
+          hint={
+            reopening
+              ? "El fondo con el que arrancó el día, sin sumar las ventas. Se borra el cierre anterior."
+              : "El efectivo que hay en el cajón para arrancar el día."
+          }
+        >
           <MoneyInput
             name="starting_cash"
             required
@@ -84,7 +105,7 @@ export function OpenRegisterForm({ openedAt }: { openedAt?: string | null }) {
 
         <div className="flex gap-2">
           <SubmitButton className="btn-primary btn-sm" pendingLabel="Abriendo…">
-            Confirmar apertura
+            {reopening ? "Confirmar reapertura" : "Confirmar apertura"}
           </SubmitButton>
           <button type="button" onClick={() => setConfirm(false)} className="btn-ghost btn-sm">
             Cancelar

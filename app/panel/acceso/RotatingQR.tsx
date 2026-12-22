@@ -17,6 +17,8 @@ async function fetchQr(next = false): Promise<{ dataUrl: string; secondsLeft: nu
     // Un pedido colgado frenaría los reintentos.
     signal: AbortSignal.timeout(10_000),
   });
+  // Sin sesión el middleware redirige al login; sin rol, la ruta da 403.
+  if (res.redirected || res.status === 403) throw new Error("SIN_SESION");
   if (!res.ok) throw new Error(`QR: ${res.status}`);
   return res.json();
 }
@@ -45,6 +47,19 @@ export function RotatingQR({
   const [dataUrl, setDataUrl] = useState(initialDataUrl);
   const [secondsLeft, setSecondsLeft] = useState(initialSecondsLeft);
 
+  const [loggedOut, setLoggedOut] = useState(false);
+  // Hora local en que vence el QR: si el equipo duerme, el tiempo pasa igual.
+  const deadline = useRef(Date.now() + initialSecondsLeft * 1000);
+
+  function sync(seconds: number) {
+    deadline.current = Date.now() + seconds * 1000;
+    setSecondsLeft(seconds);
+    setLoggedOut(false);
+  }
+  function onError(e: unknown) {
+    if (e instanceof Error && e.message === "SIN_SESION") setLoggedOut(true);
+  }
+
   // dataUrl del QR de la próxima ventana, ya descargado y esperando el cambio.
   const nextDataUrl = useRef<string | null>(null);
   const prefetching = useRef(false);
@@ -61,9 +76,9 @@ export function RotatingQR({
         // QR es el que sigue al vigente, y en pantalla quedó el anterior.
         if (secondsLeft > PREFETCH_LEAD + 2) return refresh();
         nextDataUrl.current = dataUrl;
-        setSecondsLeft((s) => (Math.abs(s - secondsLeft) > 2 ? secondsLeft : s));
+        if (Math.abs((deadline.current - Date.now()) / 1000 - secondsLeft) > 2) sync(secondsLeft);
       })
-      .catch(() => {})
+      .catch(onError)
       .finally(() => {
         prefetching.current = false;
       });
@@ -77,9 +92,9 @@ export function RotatingQR({
     fetchQr()
       .then(({ dataUrl, secondsLeft }) => {
         setDataUrl(dataUrl);
-        setSecondsLeft(secondsLeft);
+        sync(secondsLeft);
       })
-      .catch(() => {})
+      .catch(onError)
       .finally(() => {
         refreshing.current = false;
       });
@@ -87,10 +102,12 @@ export function RotatingQR({
 
   // Cambio de ventana: si ya tenemos el próximo QR, lo mostramos al instante.
   function rollOver() {
-    if (nextDataUrl.current) {
+    // Muy pasado (equipo dormido): el QR precargado también venció.
+    if (nextDataUrl.current && secondsLeft > -EXPIRED_AFTER) {
       setDataUrl(nextDataUrl.current);
       nextDataUrl.current = null;
-      setSecondsLeft(periodSeconds);
+      deadline.current += periodSeconds * 1000;
+      setSecondsLeft((s) => s + periodSeconds);
     } else {
       refresh();
     }
@@ -99,17 +116,36 @@ export function RotatingQR({
   useEffect(() => {
     const id = setInterval(() => {
       // Sin piso: cada segundo bajo 0 vuelve a intentar (ver el efecto de abajo).
-      setSecondsLeft((s) => s - 1);
+      setSecondsLeft(Math.ceil((deadline.current - Date.now()) / 1000));
     }, 1000);
 
+    // Que el celular del mostrador no apague la pantalla. El navegador lo
+    // suelta solo al ocultar la página: se vuelve a pedir al volver.
+    let wakeLock: WakeLockSentinel | undefined;
+    let unmounted = false;
+    async function keepAwake() {
+      try {
+        const lock = await navigator.wakeLock.request("screen");
+        if (unmounted) return void lock.release();
+        wakeLock = lock;
+      } catch {
+        // Sin soporte o con batería baja: queda como antes.
+      }
+    }
+    keepAwake();
+
     function onVisible() {
-      if (document.visibilityState === "visible") refresh();
+      if (document.visibilityState !== "visible") return;
+      refresh();
+      if (!wakeLock || wakeLock.released) keepAwake();
     }
     document.addEventListener("visibilitychange", onVisible);
     window.addEventListener("focus", onVisible);
 
     return () => {
       clearInterval(id);
+      unmounted = true;
+      wakeLock?.release();
       document.removeEventListener("visibilitychange", onVisible);
       window.removeEventListener("focus", onVisible);
     };
@@ -138,7 +174,9 @@ export function RotatingQR({
             role="status"
             className="aspect-square flex items-center justify-center text-center text-balance text-title font-semibold text-black"
           >
-            No se pudo actualizar el QR. Reintentando…
+            {loggedOut
+              ? "Se cerró la sesión. Recargá esta página para volver a entrar."
+              : "No se pudo actualizar el QR. Reintentando…"}
           </p>
         ) : (
           // eslint-disable-next-line @next/next/no-img-element

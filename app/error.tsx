@@ -32,7 +32,7 @@ export default function Error({
         <div className="space-y-1.5">
           <h1 className="h2">Algo salió mal</h1>
           <p className="text-base text-txt-soft">
-            Hubo un problema inesperado. Probá de nuevo — si sigue pasando, avisale al
+            Hubo un problema inesperado. Probá de nuevo y, si sigue pasando, avisale al
             encargado del gimnasio.
           </p>
         </div>

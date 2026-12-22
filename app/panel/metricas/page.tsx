@@ -9,6 +9,10 @@ import { fetchCheckInStats } from "@/lib/checkInStats";
 import { PeakBarChart, type Bin } from "./PeakBarChart";
 import { PageHeader } from "@/components/PageHeader";
 
+/** 2.5 -> "2,5" */
+const oneDecimal = (n: number) =>
+  n.toLocaleString("es-AR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
 const PERIODS = [
   { key: "hoy", label: "Hoy" },
   { key: "7d", label: "7 días" },
@@ -127,18 +131,18 @@ export default async function MetricasPage({
         <StatCard label="Nuevos" value={nuevos} caption="en el período" accent="blue" icon={<IconPersonPlus />} />
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <StatCard label="Total visitas" value={totalVisitas} accent="blue" icon={<IconActivity />} />
         <StatCard label="Visitantes únicos" value={visitantesUnicos} accent="green" icon={<IconPeople />} />
         <StatCard
-          label="Prom. por visitante"
-          value={promPorVisitante.toFixed(1)}
+          label="Por visitante"
+          value={oneDecimal(promPorVisitante)}
           accent="blue"
           icon={<IconActivity />}
         />
         <StatCard
-          label="Promedio diario"
-          value={promedioDiario.toFixed(1)}
+          label="Por día"
+          value={oneDecimal(promedioDiario)}
           accent="amber"
           icon={<IconCalendar />}
         />

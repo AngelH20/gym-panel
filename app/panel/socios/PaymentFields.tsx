@@ -93,7 +93,7 @@ export function PaymentFields({
     <>
       <fieldset>
         <legend className="block mb-1.5 text-tiny font-medium text-txt">Cómo pagó</legend>
-        <div className="grid grid-cols-3 gap-2">
+        <div className="grid grid-cols-1 sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3 gap-2">
           {(["cash", "transfer", "split"] as const).map((m) => (
             <label
               key={m}

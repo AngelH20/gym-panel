@@ -19,7 +19,7 @@ export function InvalidateAccessButton() {
       onSubmit={(e) => {
         if (
           !confirm(
-            "Esto invalida TODOS los QR generados hasta ahora, incluido el que está en pantalla. ¿Confirmás?"
+            "Esto invalida TODOS los QR generados hasta ahora, incluido el que está en pantalla. Si hay un celular mostrando el QR, recargalo. ¿Confirmás?"
           )
         ) {
           e.preventDefault();

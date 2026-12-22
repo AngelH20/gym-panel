@@ -1,14 +1,16 @@
 "use client";
 
 import { useState } from "react";
+import { ChartLabels } from "../ChartLabels";
 
 export type Bin = { label: string; value: number };
 
 const W = 400;
 const PLOT_H = 110;
-const AXIS_H = 22;
-const H = PLOT_H + AXIS_H;
+const H = PLOT_H + 1;
 const GAP = 3;
+
+const unit = (n: number) => (n === 1 ? "entrada" : "entradas");
 
 /**
  * Barras de una sola serie con el pico destacado: es justo lo que se pidió
@@ -19,11 +21,9 @@ const GAP = 3;
 export function PeakBarChart({
   data,
   labelEvery = 1,
-  unit = "entradas",
 }: {
   data: Bin[];
   labelEvery?: number;
-  unit?: string;
 }) {
   const [hover, setHover] = useState<number | null>(null);
 
@@ -46,7 +46,7 @@ export function PeakBarChart({
           <span className="num font-semibold text-txt">
             {data[peakIndex].value}
           </span>{" "}
-          {unit}
+          {unit(data[peakIndex].value)}
         </p>
       ) : (
         <p className="mb-3 text-tiny text-txt-faint">Todavía no hay datos en este período.</p>
@@ -57,7 +57,7 @@ export function PeakBarChart({
           viewBox={`0 0 ${W} ${H}`}
           className="w-full h-auto overflow-visible"
           role="img"
-          aria-label={`Distribución con pico en ${data[peakIndex].label}, ${data[peakIndex].value} ${unit}`}
+          aria-label={`Distribución con pico en ${data[peakIndex].label}, ${data[peakIndex].value} ${unit(data[peakIndex].value)}`}
         >
           <line x1={0} y1={PLOT_H} x2={W} y2={PLOT_H} stroke="rgb(var(--color-line))" strokeWidth={1} />
 
@@ -67,14 +67,13 @@ export function PeakBarChart({
             const y = PLOT_H - h;
             const isHover = hover === i;
             const isPeak = hasData && i === peakIndex;
-            const showLabel = i % labelEvery === 0;
 
             return (
               <g
                 key={d.label}
                 tabIndex={0}
                 role="button"
-                aria-label={`${d.label}: ${d.value} ${unit}`}
+                aria-label={`${d.label}: ${d.value} ${unit(d.value)}`}
                 onPointerEnter={() => setHover(i)}
                 onPointerLeave={() => setHover(null)}
                 onFocus={() => setHover(i)}
@@ -90,21 +89,10 @@ export function PeakBarChart({
                     width={barW}
                     height={Math.max(2, h)}
                     rx={Math.min(3, barW / 2)}
-                    className={isPeak ? "fill-plate-blue" : isHover ? "fill-txt-faint" : "fill-line-strong"}
+                    className={isPeak ? "fill-plate-blue" : isHover ? "fill-txt-soft" : "fill-line-field"}
                   />
                 ) : (
                   <rect x={x} y={PLOT_H - 1.5} width={barW} height={1.5} fill="rgb(var(--color-line-strong))" />
-                )}
-
-                {showLabel && (
-                  <text
-                    x={x + barW / 2}
-                    y={PLOT_H + 16}
-                    textAnchor="middle"
-                    className={`text-[11px] ${isPeak ? "fill-txt font-semibold" : "fill-txt-faint"}`}
-                  >
-                    {d.label}
-                  </text>
                 )}
               </g>
             );
@@ -120,11 +108,18 @@ export function PeakBarChart({
               top: `${(Math.max(0, PLOT_H - (data[hover].value / max) * (PLOT_H - 8)) / H) * 100}%`,
             }}
           >
-            <span className="num font-semibold">{data[hover].value}</span> {unit}
+            <span className="num font-semibold">{data[hover].value}</span>{" "}
+            {unit(data[hover].value)}
             <div className="text-txt-onDarkSoft">{data[hover].label}</div>
           </div>
         )}
       </div>
+
+      <ChartLabels
+        labels={data.map((d) => d.label)}
+        strong={hasData ? peakIndex : -1}
+        every={labelEvery}
+      />
     </div>
   );
 }
