@@ -1,8 +1,7 @@
 -- ============================================================================
 -- GIMNASIO - Tope de intentos de login por IP
 --
--- *** SIN APLICAR *** (escrito el 06/11 por la revisión de seguridad de la
--- app; correrlo a mano desde el SQL Editor de Supabase, con backup antes).
+-- APLICADO el 2026-11-06. Escrito por la revisión de seguridad de la app.
 --
 -- Por qué: el login (app/login/actions.ts) llama a Supabase Auth DESDE EL
 -- SERVIDOR de Vercel, así que el límite de intentos que trae Supabase Auth
