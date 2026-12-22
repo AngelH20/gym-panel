@@ -11,8 +11,8 @@ import { InvalidateAccessButton } from "./InvalidateAccessButton";
  * tablet o monitor apoyado en el mostrador. Rota cada qr_rotate_seconds
  * (60s por defecto) para que valga como prueba de que el que escanea está
  * mirando esta pantalla en este momento, no una captura vieja. El anterior
- * sigue sirviendo qr_grace_seconds más (20s) para no cortar a nadie que lo
- * escaneó justo antes de que cambiara.
+ * sigue sirviendo qr_grace_seconds más (59s, sql/51) para no cortar a nadie
+ * que lo escaneó justo antes de que cambiara.
  */
 export default async function AccesoPage() {
   const supabase = await createClient();
@@ -41,6 +41,8 @@ export default async function AccesoPage() {
       </div>
 
       <RotatingQR
+        // Al invalidar los QR llega otro: sin la key seguía el viejo en pantalla.
+        key={dataUrl}
         initialDataUrl={dataUrl}
         // Si falló algo, 0: lo vuelve a pedir enseguida.
         initialSecondsLeft={dataUrl ? ((secondsLeft as number) ?? 0) : 0}
@@ -61,7 +63,7 @@ export default async function AccesoPage() {
         <span className="flex-1 min-w-0">
           QR vista móvil
           <span className="block text-tiny font-normal text-txt-faint">
-            Deja el celular mostrando solo el código para que la gente entre
+            Muestra solo el código, para dejar el celular en la entrada.
           </span>
         </span>
       </Link>
@@ -89,9 +91,9 @@ export default async function AccesoPage() {
           <div className="py-2 flex items-baseline justify-between gap-3">
             <dt className="text-tiny text-txt-faint">Rotación</dt>
             <dd className="text-tiny num text-right">
-              cada {periodSeconds}s
+              cada {periodSeconds} s
               <span className="block text-micro text-txt-faint font-sans">
-                (tiempo de espera aumentado si justo se está escaneando)
+                El anterior sirve un rato más, para el que justo lo escaneó.
               </span>
             </dd>
           </div>

@@ -33,13 +33,17 @@ const getUnclosedRegisterDates = cache(async (): Promise<string[]> => {
         .order("closing_date", { ascending: false })
         .limit(1000),
     ]);
-    if (e1 || e2) return [];
+    if (e1 || e2) {
+      console.error("[caja] Aviso de caja sin cerrar:", e1 ?? e2);
+      return [];
+    }
 
     const closed = new Set((closings ?? []).map((c) => c.closing_date as string));
     return (openings ?? [])
       .map((o) => o.opening_date as string)
       .filter((d) => !closed.has(d));
-  } catch {
+  } catch (e) {
+    console.error("[caja] Aviso de caja sin cerrar:", e);
     return [];
   }
 });
@@ -87,7 +91,7 @@ export async function UnclosedRegisterBanner({ exclude }: { exclude?: string }) 
       </span>
       <Link
         href={`/panel/caja?date=${latest}`}
-        className="font-medium text-txt underline-offset-2 hover:underline hover:text-plate-blue transition-colors"
+        className="inline-flex items-center min-h-8 coarse:min-h-11 -my-1.5 -mx-1.5 px-1.5 font-medium text-txt underline-offset-2 hover:underline hover:text-plate-blue transition-colors"
       >
         Cerrarla
       </Link>

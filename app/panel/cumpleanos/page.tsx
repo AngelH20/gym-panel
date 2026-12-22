@@ -90,7 +90,11 @@ export default async function CumpleañosPage() {
         <h2 className="h3 pb-3 border-b border-line">Próximos cumpleaños</h2>
 
         {proximos.length === 0 ? (
-          <p className="py-4 text-tiny text-txt-faint">No hay más cumpleaños cargados.</p>
+          <p className="py-4 text-tiny text-txt-faint">
+            {hoy.length > 0
+              ? "No hay más cumpleaños cargados."
+              : "Todavía no hay cumpleaños cargados."}
+          </p>
         ) : (
           <ul className="datalist">
             {proximos.map((m) => (

@@ -12,7 +12,7 @@ export const TIMEZONE = "America/Argentina/Buenos_Aires";
 export const effectiveStatusLabel: Record<EffectiveStatus, string> = {
   active: "Al día",
   expired: "Vencido",
-  exhausted: "Sin usos",
+  exhausted: "Sin entradas",
   suspended: "Suspendido",
   no_membership: "Sin pase",
   paused: "Pausado",
@@ -62,7 +62,9 @@ export function formatDateTime(iso: string | null | undefined): string {
     hour: "2-digit",
     minute: "2-digit",
     hour12: false,
-  }).format(new Date(iso));
+  })
+    .format(new Date(iso))
+    .replace(", ", " ");
 }
 
 /** Timestamp -> "19:42". */

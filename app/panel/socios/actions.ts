@@ -15,7 +15,7 @@ import {
 
 type Result = { error?: string };
 
-const BAD_AMOUNT = "Revisá el monto: tiene que ser un número en pesos, sin puntos.";
+const BAD_AMOUNT = "Revisá el monto: tiene que ser un número en pesos, sin puntos. En Mixto, cargá al menos un monto.";
 const NOT_FOUND = "No se encontró el socio o el pase. Recargá la página.";
 
 /** Precio en pesos (input del form) -> centavos. Vacío = 0 (pase sin
@@ -43,7 +43,9 @@ function parsePaymentSplit(formData: FormData): { cash: number; transfer: number
   if (mode === "split") {
     const cash = parseAmountCents(formData.get("amount_cash"));
     const transfer = parseAmountCents(formData.get("amount_transfer"));
-    return cash == null || transfer == null ? null : { cash, transfer };
+    // Las dos vacías son $0: activaban un pase gratis sin avisar.
+    if (cash == null || transfer == null || cash + transfer === 0) return null;
+    return { cash, transfer };
   }
 
   const amount = parseAmountCents(formData.get("amount"));
@@ -268,6 +270,7 @@ export async function updateMember(_prev: unknown, formData: FormData): Promise<
     if (error.code === "23505" && error.message.includes("dni")) {
       return { error: "Ya hay otro socio con ese DNI." };
     }
+    if (error.code === "23505") return { error: "Ya hay otro socio con ese email." };
     console.error("[socios] Error al actualizar socio:", error);
     return { error: GENERIC_ERROR };
   }

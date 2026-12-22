@@ -41,7 +41,7 @@ export function UsesTally({
         {remaining}
         <span className="text-txt-faint font-normal">/{total}</span>
       </span>
-      <span className="sr-only">Le quedan {remaining} de {total} entradas</span>
+      <span className="sr-only">{remaining === 1 ? "Le queda" : "Le quedan"} {remaining} de {total} entradas</span>
     </div>
   );
 }

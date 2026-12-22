@@ -27,7 +27,7 @@ export async function GET(request: Request) {
   // En paralelo con el resto para no sumar un viaje a Supabase: si no es
   // staff, el token calculado simplemente se descarta.
   const [
-    { data: role },
+    { data: role, error: roleError },
     { data: token, error: tokenError },
     { data: secondsLeft, error: secondsError },
   ] = await Promise.all([
@@ -39,15 +39,17 @@ export async function GET(request: Request) {
   // Cualquier rol: el staff y también el celular del mostrador (rol
   // "celular"), que existe justamente para esto. current_qr_token() aplica la
   // misma regla en la base (sql/38_rol_celular.sql).
-  if (!role) {
+  // Si la consulta falló no es falta de permiso: 503, y el QR reintenta.
+  if (!role && !roleError) {
     return NextResponse.json({ error: "No autorizado" }, { status: 403, headers: NO_STORE });
   }
 
+  if (roleError) console.error("[qr] current_admin_role:", roleError);
   if (tokenError) console.error("[qr] current_qr_token:", tokenError);
   if (secondsError) console.error("[qr] qr_token_seconds_left:", secondsError);
 
   // Con error, RotatingQR reintenta en vez de mostrar un QR que no sirve.
-  if (!token || secondsLeft == null) {
+  if (!role || !token || secondsLeft == null) {
     return NextResponse.json({ error: "QR no disponible" }, { status: 503, headers: NO_STORE });
   }
 

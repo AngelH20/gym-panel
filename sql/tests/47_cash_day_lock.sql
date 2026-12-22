@@ -32,16 +32,21 @@ begin
   -- Sin "sub": auth.uid() queda null y el rol sale del email.
   insert into admins (email, role) values ('prueba47@ejemplo.invalid', 'dueno');
   perform set_config('request.jwt.claims', '{"email":"prueba47@ejemplo.invalid"}', true);
-  perform open_cash_register(1000000);
+  -- A mano: open_cash_register dejaría tomado el bloqueo que se cuenta abajo.
+  insert into cash_openings (opening_date, starting_cash_cents)
+  values (gym_local_date(now()), 1000000);
   insert into plans (name, uses_per_period, period, period_days)
   values ('Prueba 47', 12, 'month', 30) returning id into v_plan;
   insert into members (full_name, dni) values ('Prueba 47', '99000047') returning id into v_member;
 
   -- Cada operación va en un bloque que se deshace: eso también suelta el
   -- bloqueo, así que el de una no tapa que falte el de la siguiente.
-  foreach v_op in array array['venta', 'gasto', 'anular venta', 'anular ingreso', 'cierre'] loop
+  foreach v_op in array array['abrir', 'venta', 'gasto', 'anular venta', 'anular ingreso', 'cierre'] loop
     begin
-      if v_op = 'venta' then
+      if v_op = 'abrir' then
+        delete from cash_openings;
+        perform open_cash_register(1000000);
+      elsif v_op = 'venta' then
         perform sell_membership_split(v_member, v_plan, 100000, 0);
       elsif v_op = 'gasto' then
         perform add_cash_movement('expense', 100000, 'cash', 'Prueba');

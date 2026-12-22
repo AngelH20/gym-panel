@@ -76,7 +76,7 @@ export function EditMemberForm({ member }: { member: MemberOverview }) {
           </div>
         )}
 
-        <dl className="datalist sm:grid sm:grid-cols-2 sm:gap-x-8 sm:divide-y-0">
+        <dl className="datalist sm:grid sm:grid-cols-2 sm:gap-x-8 sm:divide-y-0 lg:grid-cols-1 lg:divide-y 2xl:grid-cols-2 2xl:divide-y-0">
           <Row label="DNI" value={member.dni} mono />
           <Row label="Teléfono" value={member.phone} mono />
           <Row label="Email" value={member.email} />
@@ -108,7 +108,7 @@ export function EditMemberForm({ member }: { member: MemberOverview }) {
         />
       </Field>
 
-      <Field label="DNI" hint="8 dígitos. Los puntos se sacan solos. Es lo que tipea en el kiosco de la entrada.">
+      <Field label="DNI" hint="8 dígitos, sin puntos. Si tiene 7, poné un 0 adelante. Es lo que escribe para marcar la entrada.">
         <input
           name="dni"
           value={draft.dni}
@@ -216,9 +216,9 @@ function Row({
   wide?: boolean;
 }) {
   return (
-    <div className={`py-2.5 flex items-baseline gap-3 ${wide ? "sm:col-span-2" : ""}`}>
+    <div className={`py-2.5 flex items-baseline gap-3 ${wide ? "sm:col-span-2 lg:col-span-1 2xl:col-span-2" : ""}`}>
       <dt className="text-tiny text-txt-faint w-24 shrink-0">{label}</dt>
-      <dd className={`text-base truncate ${mono ? "font-mono" : ""}`}>
+      <dd className={`text-base min-w-0 [overflow-wrap:anywhere] ${mono ? "font-mono" : ""}`}>
         {value || <span className="text-txt-faint">—</span>}
       </dd>
     </div>

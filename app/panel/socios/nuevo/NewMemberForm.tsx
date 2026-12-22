@@ -112,7 +112,7 @@ export function NewMemberForm({
             />
           </Field>
 
-          <Field label="DNI" hint="8 dígitos. Los puntos se sacan solos.">
+          <Field label="DNI" hint="8 dígitos, sin puntos. Si tiene 7, poné un 0 adelante.">
             <input
               name="dni"
               required
@@ -237,8 +237,8 @@ export function NewMemberForm({
                 <p className="flex gap-2">
                   <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-plate-amber" aria-hidden="true" />
                   <span>
-                  La caja de hoy no está abierta. Abrila primero si querés cobrar y activar un pase
-                  ahora — el socio se puede crear igual, y activás el pase después.
+                    La caja de hoy no está abierta. Para cobrar y activar el pase ahora, abrila
+                    primero. Si no, podés crear el socio igual y activar el pase después.
                   </span>
                 </p>
                 <Link href="/panel/caja" className="btn-ghost btn-sm">
@@ -247,10 +247,7 @@ export function NewMemberForm({
               </div>
             )}
 
-            <div
-              className={`grid grid-cols-1 sm:grid-cols-2 gap-2 ${!cajaAbierta ? "opacity-50 pointer-events-none" : ""}`}
-              aria-disabled={!cajaAbierta}
-            >
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2 gap-2">
               {plans.map((p) => {
                 const active = planId === p.id;
                 return (
@@ -258,8 +255,9 @@ export function NewMemberForm({
                     key={p.id}
                     type="button"
                     onClick={() => choosePlan(p)}
+                    disabled={!cajaAbierta}
                     aria-pressed={active}
-                    className={`text-left rounded-control border px-3.5 py-3 transition-colors ${
+                    className={`text-left rounded-control border px-3.5 py-3 transition-colors disabled:cursor-not-allowed disabled:bg-surface-sunk disabled:hover:border-line-strong ${
                       active
                         ? "border-plate-blue ring-1 ring-plate-blue"
                         : "border-line-strong bg-surface hover:border-txt-faint"
@@ -268,7 +266,7 @@ export function NewMemberForm({
                     <div className="flex items-center justify-between gap-2">
                       <span className="text-base font-medium">{p.name}</span>
                       <span className="text-tiny text-txt-faint shrink-0">
-                        {p.uses_per_period} entradas
+                        {p.uses_per_period} {p.uses_per_period === 1 ? "entrada" : "entradas"}
                       </span>
                     </div>
                     <div className="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-tiny">

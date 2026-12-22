@@ -29,7 +29,7 @@ export function LegalDocument({
 }) {
   return (
     <main className="min-h-dvh bg-surface text-txt px-6 pt-12 pb-16" style={LIGHT_TOKENS}>
-      <article className="mx-auto w-full max-w-prose">
+      <article className="mx-auto w-full max-w-[32rem]">
         <div className="flex items-center gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo-caref.webp" alt="" className="size-10 object-contain" />

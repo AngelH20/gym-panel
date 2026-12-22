@@ -52,7 +52,14 @@ export async function checkIn(
     };
   }
 
-  return publicResult(data as CheckInResult);
+  const result = publicResult(data as CheckInResult);
+  // La base habla de "este dispositivo", pero cuenta por conexión: todo el
+  // wifi del gimnasio comparte el tope.
+  if (result.code === "RATE_LIMITED") {
+    result.message =
+      "Hubo muchos intentos seguidos desde esta conexión. Probá de nuevo en un par de minutos o avisá en el mostrador.";
+  }
+  return result;
 }
 
 /** "Juan Pablo Pérez" -> "Juan P.": alcanza para el saludo y para las mismas

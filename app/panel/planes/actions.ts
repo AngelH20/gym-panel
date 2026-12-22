@@ -86,7 +86,8 @@ export async function togglePlan(formData: FormData) {
 
   const guard = await requireRole("manager");
   if (!guard.ok) return;
-  await guard.supabase.from("plans").update({ is_active: next }).eq("id", id);
+  const { error } = await guard.supabase.from("plans").update({ is_active: next }).eq("id", id);
+  if (error) throw new Error(`Planes: ${error.message}`);
 
   revalidatePath("/panel/planes");
 }
@@ -101,10 +102,11 @@ export async function deletePlan(formData: FormData) {
 
   // Si el plan ya se vendió, la FK lo protege (on delete restrict). En ese caso
   // lo desactivamos en lugar de borrarlo: el historial tiene que quedar intacto.
-  const { error } = await supabase.from("plans").delete().eq("id", id);
-  if (error) {
-    await supabase.from("plans").update({ is_active: false }).eq("id", id);
+  let { error } = await supabase.from("plans").delete().eq("id", id);
+  if (error?.code === "23503") {
+    ({ error } = await supabase.from("plans").update({ is_active: false }).eq("id", id));
   }
+  if (error) throw new Error(`Planes: ${error.message}`);
 
   revalidatePath("/panel/planes");
 }

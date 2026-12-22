@@ -17,7 +17,7 @@ export default async function UsuariosPage() {
   // (sql/28_roles_programador_dueno.sql).
   // Las tres consultas salen juntas: la lista ya la filtra la RLS, y si el rol
   // no alcanza se descarta sin mostrarse. Antes la lista esperaba al rol.
-  const [role, { data: staff }, claims] = await Promise.all([
+  const [role, { data: staff, error }, claims] = await Promise.all([
     // Cacheado por request: el layout ya lo pidió, no es otro viaje.
     getCurrentAdminRole(),
     supabase
@@ -31,6 +31,7 @@ export default async function UsuariosPage() {
   ]);
   const actorRole = role;
   if (!isManagerRole(actorRole)) redirect("/panel");
+  if (error) throw new Error(`Usuarios: ${error.message}`);
 
   return (
     <div className="space-y-6">
@@ -39,7 +40,7 @@ export default async function UsuariosPage() {
         description={
           actorRole === "programador"
             ? "Quién puede entrar al panel y con qué rol."
-            : "Quién puede entrar al panel. Podés dar de alta y borrar cuentas de profesor."
+            : "Quién puede entrar al panel. Podés dar de alta y borrar cuentas de profesor y de celular (QR)."
         }
       />
 
