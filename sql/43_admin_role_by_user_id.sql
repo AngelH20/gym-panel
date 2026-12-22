@@ -2,7 +2,7 @@
 -- GIMNASIO - Parche: el rol se reconoce por user_id; el email solo para
 -- filas que todavía no tienen user_id
 --
--- SIN APLICAR. Se puede correr más de una vez (create or replace).
+-- APLICADO el 2026-11-06. Se puede correr más de una vez (create or replace).
 -- Independiente de 42: el orden entre ambos da igual.
 --
 -- Qué cambia y por qué:

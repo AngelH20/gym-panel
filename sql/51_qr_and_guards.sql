@@ -1,7 +1,7 @@
 -- ============================================================================
 -- GIMNASIO - Parche: QR sin cortes en la puerta y tres controles que faltaban
 --
--- SIN APLICAR en la base real. Corré esto DESPUÉS de 50_performance_scale.sql.
+-- APLICADO el 2026-12-22. Corré esto DESPUÉS de 50_performance_scale.sql.
 -- Se puede correr más de una vez: mismas firmas, así que se conservan los
 -- permisos que ya tienen las funciones. No borra ni cambia socios ni cobros.
 -- Prueba: sql/tests/51_qr_and_guards.sql (solo base de prueba).
