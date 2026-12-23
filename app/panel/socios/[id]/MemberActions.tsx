@@ -26,6 +26,7 @@ export function MemberActions({
   member,
   plans,
   today,
+  previousEnd,
   latestMembership,
   role,
   familySize = 1,
@@ -33,6 +34,8 @@ export function MemberActions({
   member: MemberOverview;
   plans: Plan[];
   today: string;
+  /** Vencimiento de su último pase (sin contar los planes por día). */
+  previousEnd: string | null;
   latestMembership: Membership | null;
   role?: AdminRole | null;
   /** Integrantes de su familia, él incluido. Desde 3 va el pack familiar. */
@@ -85,7 +88,11 @@ export function MemberActions({
     }
   }, [today]);
 
-  const projectedEnd = selectedPlan ? projectedEndForPlan(startDate, selectedPlan) : null;
+  // Sin fecha (la borraron) no hay vencimiento que mostrar.
+  const projectedEnd = selectedPlan && startDate ? projectedEndForPlan(startDate, selectedPlan, previousEnd) : null;
+  // Pagó tarde y mantiene su día: hay que decirlo, no es "un mes desde hoy".
+  const keepsDueDay =
+    selectedPlan != null && projectedEnd != null && projectedEnd !== projectedEndForPlan(startDate, selectedPlan);
   const totalCents = Math.round(paymentTotal(payment) * 100);
 
   // Cobro hecho: en vez de dejar el formulario listo para un segundo toque
@@ -192,6 +199,8 @@ export function MemberActions({
                 <p className="note">
                   Con esta fecha, el pase va a valer hasta el{" "}
                   <span className="font-medium text-txt">{formatDate(projectedEnd)}</span>.
+                  {keepsDueDay &&
+                    ` Venció el ${formatDate(previousEnd)}: aunque pague después, mantiene su día.`}
                 </p>
               )}
 

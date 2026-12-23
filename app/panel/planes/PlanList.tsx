@@ -108,7 +108,7 @@ function PlanRow({
       <p className="mt-2 text-micro text-txt-faint">
         {plan.period === "day"
           ? "Vence el mismo día de la fecha de pago."
-          : "Vence el mismo día del mes siguiente a la fecha de pago."}
+          : "Vence el mismo día del mes siguiente a la fecha de pago. Si paga tarde, mantiene su día."}
       </p>
 
       {(plan.price_cash_cents != null || plan.price_transfer_cents != null) && (

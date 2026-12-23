@@ -82,7 +82,8 @@ export function NewMemberForm({
     }
   }, [today]);
 
-  const projectedEnd = selectedPlan ? projectedEndForPlan(startDate, selectedPlan) : null;
+  // Sin fecha (la borraron) no hay vencimiento que mostrar.
+  const projectedEnd = selectedPlan && startDate ? projectedEndForPlan(startDate, selectedPlan) : null;
 
   function choosePlan(plan: Plan) {
     if (!cajaAbierta) return;
