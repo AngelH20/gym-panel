@@ -115,21 +115,27 @@ export function projectedRenewalEnd(startIso: string): string {
   return new Date(Date.UTC(y, m, day)).toISOString().slice(0, 10);
 }
 
+/** Último pase sin anular ni por día. `usable`: le quedan entradas y no está pausado. */
+export type PreviousPass = { start: string; end: string; usable: boolean };
+
 /** Replica membership_end_for_plan() (sql/44_day_plan_same_day.sql): los
  *  planes por día vencen a los period_days - 1 días (el mismo día con 1); el
- *  resto, como projectedRenewalEnd. Con `previousEnd` (vencimiento del pase
- *  anterior), el que paga tarde mantiene su día, como membership_renewal_end()
- *  (sql/52_late_payment_keeps_due_day.sql). Solo para la vista previa del
- *  formulario. */
+ *  resto, como projectedRenewalEnd. Con `previous` (el pase anterior),
+ *  mantiene su día el que paga tarde o hasta 15 días antes, como
+ *  membership_renewal_end() (sql/53_early_payment_keeps_due_day.sql). Solo
+ *  para la vista previa del formulario. */
 export function projectedEndForPlan(
   startIso: string,
   plan: { period: string; period_days: number },
-  previousEnd: string | null = null
+  previous: PreviousPass | null = null
 ): string {
   if (plan.period === "day") return addDaysLocal(startIso, Math.max(plan.period_days, 1) - 1);
-  if (previousEnd && previousEnd < startIso) {
-    const kept = projectedRenewalEnd(previousEnd);
-    if (kept > startIso) return kept;
+  if (previous) {
+    const late = previous.end < startIso;
+    const early =
+      previous.usable && previous.start < startIso && previous.end <= addDaysLocal(startIso, 15);
+    const kept = projectedRenewalEnd(previous.end);
+    if ((late || early) && kept > startIso) return kept;
   }
   return projectedRenewalEnd(startIso);
 }

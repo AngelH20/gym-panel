@@ -102,12 +102,18 @@ export default async function SocioPage({
   const today = todayLocal();
   const activeMembership =
     ((history ?? []) as Membership[]).find((h) => h.id === m.membership_id) ?? null;
-  // Lo mismo que mira la base (sql/52) para que el que paga tarde mantenga su
-  // día: el último pase sin anular que no sea por día.
-  const previousEnd =
-    ((history ?? []) as (Membership & { plans: { period: string } | null })[]).find(
-      (h) => h.status !== "cancelled" && h.plans?.period !== "day"
-    )?.period_end ?? null;
+  // Lo mismo que mira la base (sql/53) para que al renovar mantenga su día: el
+  // último pase sin anular que no sea por día.
+  const previous = ((history ?? []) as (Membership & { plans: { period: string } | null })[]).find(
+    (h) => h.status !== "cancelled" && h.plans?.period !== "day"
+  );
+  const previousPass = previous
+    ? {
+        start: previous.period_start,
+        end: previous.period_end,
+        usable: previous.uses_remaining > 0 && !(previous.paused_until && previous.paused_until > today),
+      }
+    : null;
   const pausedUntil =
     activeMembership?.paused_until && activeMembership.paused_until > today
       ? activeMembership.paused_until
@@ -241,7 +247,7 @@ export default async function SocioPage({
               member={m}
               plans={sellablePlans}
               today={today}
-              previousEnd={previousEnd}
+              previousPass={previousPass}
               // Nunca uno anulado: corregirle el vencimiento lo reactivaba.
               latestMembership={
                 activeMembership ??

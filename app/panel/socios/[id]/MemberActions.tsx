@@ -18,7 +18,7 @@ import {
   type PaymentDraft,
 } from "../PaymentFields";
 import { Field, FormError, FormSuccess, SubmitButton } from "@/components/Form";
-import { formatDate, formatMoney, projectedEndForPlan } from "@/lib/labels";
+import { formatDate, formatMoney, projectedEndForPlan, type PreviousPass } from "@/lib/labels";
 import type { AdminRole, MemberOverview, Membership, Plan } from "@/lib/types";
 import { isManagerRole, isProgramadorRole } from "@/lib/roles";
 
@@ -26,7 +26,7 @@ export function MemberActions({
   member,
   plans,
   today,
-  previousEnd,
+  previousPass,
   latestMembership,
   role,
   familySize = 1,
@@ -34,8 +34,8 @@ export function MemberActions({
   member: MemberOverview;
   plans: Plan[];
   today: string;
-  /** Vencimiento de su último pase (sin contar los planes por día). */
-  previousEnd: string | null;
+  /** Su último pase, sin contar los planes por día. */
+  previousPass: PreviousPass | null;
   latestMembership: Membership | null;
   role?: AdminRole | null;
   /** Integrantes de su familia, él incluido. Desde 3 va el pack familiar. */
@@ -89,8 +89,8 @@ export function MemberActions({
   }, [today]);
 
   // Sin fecha (la borraron) no hay vencimiento que mostrar.
-  const projectedEnd = selectedPlan && startDate ? projectedEndForPlan(startDate, selectedPlan, previousEnd) : null;
-  // Pagó tarde y mantiene su día: hay que decirlo, no es "un mes desde hoy".
+  const projectedEnd = selectedPlan && startDate ? projectedEndForPlan(startDate, selectedPlan, previousPass) : null;
+  // Mantiene su día aunque pague antes o después: hay que decirlo, no es "un mes desde hoy".
   const keepsDueDay =
     selectedPlan != null && projectedEnd != null && projectedEnd !== projectedEndForPlan(startDate, selectedPlan);
   const totalCents = Math.round(paymentTotal(payment) * 100);
@@ -200,7 +200,10 @@ export function MemberActions({
                   Con esta fecha, el pase va a valer hasta el{" "}
                   <span className="font-medium text-txt">{formatDate(projectedEnd)}</span>.
                   {keepsDueDay &&
-                    ` Venció el ${formatDate(previousEnd)}: aunque pague después, mantiene su día.`}
+                    previousPass &&
+                    (previousPass.end < startDate
+                      ? ` Venció el ${formatDate(previousPass.end)}: aunque pague después, mantiene su día.`
+                      : ` Vence el ${formatDate(previousPass.end)}: aunque pague antes, mantiene su día.`)}
                 </p>
               )}
 
