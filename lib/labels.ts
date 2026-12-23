@@ -117,12 +117,20 @@ export function projectedRenewalEnd(startIso: string): string {
 
 /** Replica membership_end_for_plan() (sql/44_day_plan_same_day.sql): los
  *  planes por día vencen a los period_days - 1 días (el mismo día con 1); el
- *  resto, como projectedRenewalEnd. Solo para la vista previa del formulario. */
+ *  resto, como projectedRenewalEnd. Con `previousEnd` (vencimiento del pase
+ *  anterior), el que paga tarde mantiene su día, como membership_renewal_end()
+ *  (sql/52_late_payment_keeps_due_day.sql). Solo para la vista previa del
+ *  formulario. */
 export function projectedEndForPlan(
   startIso: string,
-  plan: { period: string; period_days: number }
+  plan: { period: string; period_days: number },
+  previousEnd: string | null = null
 ): string {
   if (plan.period === "day") return addDaysLocal(startIso, Math.max(plan.period_days, 1) - 1);
+  if (previousEnd && previousEnd < startIso) {
+    const kept = projectedRenewalEnd(previousEnd);
+    if (kept > startIso) return kept;
+  }
   return projectedRenewalEnd(startIso);
 }
 
