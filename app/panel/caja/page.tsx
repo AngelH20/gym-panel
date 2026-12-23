@@ -27,6 +27,7 @@ import {
   fetchVoidedCashMovements,
   movementTotalsFor,
 } from "@/lib/cashMovements";
+import { collected, fetchMonthSummary, monthLabel, net, shiftMonth } from "@/lib/monthSummary";
 
 type PaymentRow = Payment & { members: { full_name: string } | null };
 
@@ -85,6 +86,7 @@ export default async function CajaPage({
     { data: voidsRaw, error: voidsError },
     { data: movementsRaw, error: movementsError },
     { data: voidedMovementsRaw, error: voidedMovementsError },
+    monthSummary,
   ] = await Promise.all([
       supabase
         .from("payments")
@@ -114,6 +116,8 @@ export default async function CajaPage({
       showVoids
         ? fetchVoidedCashMovements(supabase)
         : Promise.resolve({ data: [] as CashMovement[], error: null }),
+      // El mes en curso; solo se muestra en la vista principal.
+      showVoids || showManage ? null : fetchMonthSummary(supabase, today.slice(0, 7)),
     ]);
 
   // Sin alguno de estos datos, los totales quedan mal: mejor mostrar el error.
@@ -400,6 +404,29 @@ export default async function CajaPage({
           {/* Gastos e ingresos: solo con la caja de hoy abierta (la base igual lo exige). */}
           {opening && !closing && <CashMovementForm />}
         </div>
+      )}
+
+      {monthSummary && (
+        <section className="card p-5 flex flex-wrap items-center justify-between gap-4">
+          <div className="min-w-0">
+            <h2 className="eyebrow">Cobrado en {monthLabel(today.slice(0, 7))}</h2>
+            <p className="mt-1 num text-lg font-semibold">{formatMoney(collected(monthSummary.totals))}</p>
+            <p className="mt-0.5 text-tiny text-txt-faint">
+              Neto: {formatMoney(net(monthSummary.totals))} (con ingresos y gastos)
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {/* El día 1 el mes recién terminó: se ofrece verlo completo. */}
+            {today.endsWith("-01") && (
+              <Link href={`/panel/caja/mes?m=${shiftMonth(today.slice(0, 7), -1)}`} className="btn-primary btn-sm">
+                Ver resumen del mes anterior
+              </Link>
+            )}
+            <Link href="/panel/caja/mes" className="btn-ghost btn-sm border border-line">
+              Ver resumen del mes
+            </Link>
+          </div>
+        </section>
       )}
 
       {isPastUnclosed && (
