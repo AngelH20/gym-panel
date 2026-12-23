@@ -1,5 +1,6 @@
 import { createServerClient, type SetAllCookies } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { retryFetch } from "@/lib/supabase/retryFetch";
 
 /**
  * Cliente de Supabase para Server Components y Server Actions.
@@ -14,6 +15,7 @@ export async function createClient() {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      global: { fetch: retryFetch },
       cookies: {
         getAll() {
           return cookieStore.getAll();

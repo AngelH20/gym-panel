@@ -90,7 +90,7 @@ const masIcon = (
 type NavLink = { href: string; label: string; short?: string; icon: React.ReactNode };
 
 // Las rutinas de los alumnos viven en otra app (la del entrenador); el profe entra con su cuenta de allá.
-const RUTINAS_URL = "https://caref-green.vercel.app/entrenador";
+const RUTINAS_URL = "https://caref.dizu.com.ar/entrenador";
 
 const DAILY: NavLink[] = [
   { href: "/panel", label: "Inicio", icon: inicioIcon },
