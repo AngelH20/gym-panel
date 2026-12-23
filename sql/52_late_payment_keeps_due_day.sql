@@ -1,7 +1,7 @@
 -- ============================================================================
 -- GIMNASIO - Parche: pagar tarde no corre el día de vencimiento
 --
--- SIN APLICAR en la base real. Corré esto DESPUÉS de 51_qr_and_guards.sql y
+-- APLICADO en la base real el 22/12/2026. Va DESPUÉS de 51_qr_and_guards.sql y
 -- ANTES de publicar la app que lo muestra. Se puede correr más de una vez:
 -- mismas firmas, así que se conservan los permisos. No cambia ningún pase ya
 -- cargado: vale para los cobros nuevos.
