@@ -1,7 +1,7 @@
 -- ============================================================================
 -- GIMNASIO - Parche: pagar antes tampoco corre el día de vencimiento
 --
--- PENDIENTE de aplicar en la base real. Va DESPUÉS de
+-- APLICADO en la base real el 23/12/2026. Va DESPUÉS de
 -- 52_late_payment_keeps_due_day.sql y ANTES de publicar la app que lo muestra.
 -- Se puede correr más de una vez: misma firma, se conservan los permisos. No
 -- cambia ningún pase ya cargado: vale para los cobros nuevos.
