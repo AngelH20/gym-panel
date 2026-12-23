@@ -122,6 +122,7 @@ const TITLES: [string, string][] = [
   ["/panel/socios/nuevo", "Nuevo socio"],
   ["/panel/socios/", "Ficha del socio"],
   ["/panel/socios", "Socios"],
+  ["/panel/caja/mes", "Resumen del mes"],
   ["/panel/caja", "Caja"],
   ["/panel/acceso", "QR de acceso"],
   ["/panel/metricas", "Métricas"],

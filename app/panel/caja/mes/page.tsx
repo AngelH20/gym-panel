@@ -22,9 +22,16 @@ export default async function MonthPage({
   const isCurrent = month === current;
 
   const { totals, days } = await fetchMonthSummary(await createClient(), month);
-  const closedCount = days.filter((d) => d.closed).length;
   const unclosed = days.filter((d) => !d.closed && d.date !== today).length;
   const todayOpen = days.some((d) => !d.closed && d.date === today);
+  const openNote =
+    unclosed === 1
+      ? "La que no se cerró también está sumada."
+      : unclosed > 1
+        ? "Las que no se cerraron también están sumadas."
+        : todayOpen
+          ? "Incluye la de hoy, que sigue abierta."
+          : null;
 
   return (
     <div className="space-y-6">
@@ -34,10 +41,13 @@ export default async function MonthPage({
         description={
           isCurrent ? "La suma de las cajas del mes. Se actualiza sola." : "La suma de las cajas del mes."
         }
+        back={{ href: "/panel/caja", label: "Caja" }}
         actions={
-          <div className="flex flex-wrap items-center gap-1">
+          <div className="flex items-center gap-1">
             <MonthArrow href={`/panel/caja/mes?m=${shiftMonth(month, -1)}`} label="Mes anterior" d="M15 18l-6-6 6-6" />
-            <span className="min-w-[9.5rem] px-1 text-center text-base font-medium">{monthLabel(month)}</span>
+            <span className="inline-block min-w-[10.5rem] px-1 text-center text-base font-medium first-letter:uppercase">
+              {monthLabel(month)}
+            </span>
             {isCurrent ? (
               <span className="btn-ghost btn-sm px-2 invisible" aria-hidden="true">
                 <span className="size-4" />
@@ -45,47 +55,56 @@ export default async function MonthPage({
             ) : (
               <MonthArrow href={`/panel/caja/mes?m=${shiftMonth(month, 1)}`} label="Mes siguiente" d="M9 18l6-6-6-6" />
             )}
-            <Link href="/panel/caja" className="btn-ghost btn-sm border border-line">
-              Volver a la caja
-            </Link>
           </div>
         }
       />
 
-      <section className="card">
-        <div className="px-5 pt-5 pb-5">
-          <h2 className="eyebrow">Total cobrado</h2>
+      <section className="card overflow-hidden">
+        <div className="px-5 pt-5 flex items-center justify-between gap-3">
+          <h2 className="h3">Total del mes</h2>
+          <span className="inline-flex items-center gap-1.5 text-tiny font-medium text-txt-soft">
+            <span
+              className={`size-2 rounded-full ${
+                unclosed > 0 ? "bg-plate-amber" : isCurrent ? "bg-plate-green" : "bg-line-strong"
+              }`}
+              aria-hidden="true"
+            />
+            {unclosed > 0
+              ? `${unclosed} ${unclosed === 1 ? "caja sin cerrar" : "cajas sin cerrar"}`
+              : isCurrent
+                ? "En curso"
+                : "Terminado"}
+          </span>
+        </div>
+        <div className="px-5 pt-4 pb-5">
+          <p className="eyebrow">Total cobrado</p>
           <p className="mt-1 num text-huge font-semibold [overflow-wrap:anywhere]">{formatMoney(collected(totals))}</p>
           <p className="mt-0.5 text-tiny text-txt-faint">
-            {totals.count} {totals.count === 1 ? "cobro" : "cobros"} · {closedCount}{" "}
-            {closedCount === 1 ? "caja cerrada" : "cajas cerradas"}
-            {todayOpen && " · incluye la caja de hoy, que sigue abierta"}
+            {totals.count} {totals.count === 1 ? "cobro" : "cobros"} en {days.length}{" "}
+            {days.length === 1 ? "caja" : "cajas"}
+            {openNote && `. ${openNote}`}
           </p>
-          {unclosed > 0 && (
-            <p className="mt-0.5 text-tiny text-txt-soft">
-              {unclosed === 1
-                ? "Hay 1 caja sin cerrar: también está sumada."
-                : `Hay ${unclosed} cajas sin cerrar: también están sumadas.`}
-            </p>
-          )}
         </div>
-        <dl className="grid grid-cols-2 sm:grid-cols-4 border-t border-line">
+        {/* gap-px sobre fondo de línea: los separadores salen bien en 2 y en 4 columnas. */}
+        <dl className="grid grid-cols-2 sm:grid-cols-4 gap-px bg-line border-t border-line">
           <Amount label="Efectivo" value={formatMoney(totals.cash)} />
           <Amount label="Transferencia" value={formatMoney(totals.transfer)} />
           <Amount label="Ingresos" value={totals.income > 0 ? `+ ${formatMoney(totals.income)}` : formatMoney(0)} />
           <Amount label="Gastos" value={totals.expense > 0 ? `− ${formatMoney(totals.expense)}` : formatMoney(0)} />
         </dl>
-        <div className="px-5 py-4 border-t border-line flex items-baseline justify-between gap-3">
+        <div className="px-5 py-4 border-t border-line flex items-center justify-between gap-3">
           <div>
-            <h2 className="text-base font-medium">Neto del mes</h2>
-            <p className="text-tiny text-txt-faint">Cobros + ingresos − gastos</p>
+            <p className="text-base font-medium">Neto</p>
+            <p className="text-tiny text-txt-faint">Ventas + ingresos − gastos</p>
           </div>
           <p className="num text-lg font-semibold">{formatMoney(net(totals))}</p>
         </div>
       </section>
 
       <section className="card p-5">
-        <h2 className="h3 mb-3">Día por día</h2>
+        <h2 className="h3 mb-3">
+          Día por día <span className="num font-normal text-txt-faint">{days.length}</span>
+        </h2>
         {days.length === 0 ? (
           <EmptyState title="Sin cajas" description="No se abrió ninguna caja este mes." />
         ) : (
@@ -100,7 +119,11 @@ export default async function MonthPage({
                     <span className="block num text-base">
                       {weekdayShort(d.date)} {formatDate(d.date)}
                       {!d.closed && (
-                        <span className="ml-2 text-tiny text-txt-soft">
+                        <span className="badge ml-2 align-middle font-sans">
+                          <span
+                            className={`size-1.5 rounded-full ${d.date === today ? "bg-plate-green" : "bg-plate-amber"}`}
+                            aria-hidden="true"
+                          />
                           {d.date === today ? "Abierta" : "Sin cerrar"}
                         </span>
                       )}
@@ -124,7 +147,7 @@ export default async function MonthPage({
 
 function Amount({ label, value }: { label: string; value: string }) {
   return (
-    <div className="px-5 py-4 min-w-0">
+    <div className="bg-surface px-5 py-4 min-w-0">
       <dt className="eyebrow truncate">{label}</dt>
       <dd className="mt-0.5 num text-base sm:text-lg font-medium [overflow-wrap:anywhere]">{value}</dd>
     </div>

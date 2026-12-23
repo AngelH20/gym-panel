@@ -71,6 +71,7 @@ export default async function CajaPage({
   // copiaba tal cual en los links de la página. En ese caso se muestra hoy.
   const date = isValidIsoDate(dateParam) ? dateParam : today;
   const isToday = date === today;
+  const month = today.slice(0, 7);
 
   const supabase = await createClient();
   // El aviso de caja sin cerrar (solo en la vista principal) sale junto con
@@ -117,7 +118,13 @@ export default async function CajaPage({
         ? fetchVoidedCashMovements(supabase)
         : Promise.resolve({ data: [] as CashMovement[], error: null }),
       // El mes en curso; solo se muestra en la vista principal.
-      showVoids || showManage ? null : fetchMonthSummary(supabase, today.slice(0, 7)),
+      // Si falla, la caja tiene que seguir andando: se avisa en su tarjeta.
+      showVoids || showManage
+        ? null
+        : fetchMonthSummary(supabase, month).catch((e) => {
+            console.error(e);
+            return null;
+          }),
     ]);
 
   // Sin alguno de estos datos, los totales quedan mal: mejor mostrar el error.
@@ -406,23 +413,32 @@ export default async function CajaPage({
         </div>
       )}
 
-      {monthSummary && (
-        <section className="card p-5 flex flex-wrap items-center justify-between gap-4">
+      {!showManage && (
+        <section className="card p-5 flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0">
-            <h2 className="eyebrow">Cobrado en {monthLabel(today.slice(0, 7))}</h2>
-            <p className="mt-1 num text-lg font-semibold">{formatMoney(collected(monthSummary.totals))}</p>
-            <p className="mt-0.5 text-tiny text-txt-faint">
-              Neto: {formatMoney(net(monthSummary.totals))} (con ingresos y gastos)
-            </p>
+            <h2 className="h3 first-letter:uppercase">{monthLabel(month)}</h2>
+            {monthSummary ? (
+              <>
+                <p className="mt-2 eyebrow">Total cobrado</p>
+                <p className="mt-0.5 num text-lg font-semibold [overflow-wrap:anywhere]">
+                  {formatMoney(collected(monthSummary.totals))}
+                </p>
+                <p className="mt-0.5 text-tiny text-txt-faint">
+                  Neto con ingresos y gastos: {formatMoney(net(monthSummary.totals))}
+                </p>
+              </>
+            ) : (
+              <p className="mt-1 text-tiny text-txt-soft">No se pudo calcular el total. Recargá la página.</p>
+            )}
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap gap-2 w-full sm:w-auto">
             {/* El día 1 el mes recién terminó: se ofrece verlo completo. */}
             {today.endsWith("-01") && (
-              <Link href={`/panel/caja/mes?m=${shiftMonth(today.slice(0, 7), -1)}`} className="btn-primary btn-sm">
+              <Link href={`/panel/caja/mes?m=${shiftMonth(month, -1)}`} className="btn-primary flex-1 sm:flex-none">
                 Ver resumen del mes anterior
               </Link>
             )}
-            <Link href="/panel/caja/mes" className="btn-ghost btn-sm border border-line">
+            <Link href="/panel/caja/mes" className="btn-ghost flex-1 sm:flex-none">
               Ver resumen del mes
             </Link>
           </div>
