@@ -1,7 +1,7 @@
-import type { createClient } from "@/lib/supabase/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { CashClosing, CashMovement, Payment } from "@/lib/types";
 
-type Supabase = Awaited<ReturnType<typeof createClient>>;
+type Supabase = SupabaseClient;
 
 /** Resumen mensual de caja: la suma de los cierres del mes. Los meses van
  *  como "AAAA-MM". */
@@ -84,6 +84,24 @@ export function buildMonthSummary(
     totals.count += d.count;
   }
   return { totals, days: [...days.values()].sort((a, b) => b.date.localeCompare(a.date)) };
+}
+
+/** El mes como fila de la planilla de Google. Montos en pesos. */
+export function monthSheetRow(month: string, { totals: t, days }: MonthSummary) {
+  const unclosed = days.filter((d) => !d.closed).length;
+  const row: [string, string | number][] = [
+    ["Mes", month],
+    ["Efectivo", t.cash / 100],
+    ["Transferencia", t.transfer / 100],
+    ["Total cobrado", collected(t) / 100],
+    ["Ingresos", t.income / 100],
+    ["Gastos", t.expense / 100],
+    ["Neto", net(t) / 100],
+    ["Cobros", t.count],
+    ["Cajas", days.length],
+    ["Cajas sin cerrar", unclosed],
+  ];
+  return { columns: row.map(([name]) => name), values: row.map(([, value]) => value) };
 }
 
 /** Supabase devuelve como mucho 1000 filas por consulta. */
