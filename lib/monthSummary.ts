@@ -86,6 +86,25 @@ export function buildMonthSummary(
   return { totals, days: [...days.values()].sort((a, b) => b.date.localeCompare(a.date)) };
 }
 
+/** Todos los meses desde `from` hasta `to`, los dos incluidos. */
+export function monthsBetween(from: string, to: string): string[] {
+  const months: string[] = [];
+  for (let m = from; m <= to; m = shiftMonth(m, 1)) months.push(m);
+  return months;
+}
+
+/** El mes de la primera caja que se abrió o cerró; null si todavía no hay. */
+export async function fetchFirstMonth(supabase: Supabase): Promise<string | null> {
+  const [opening, closing] = await Promise.all([
+    supabase.from("cash_openings").select("date:opening_date").order("opening_date").limit(1),
+    supabase.from("cash_closings").select("date:closing_date").order("closing_date").limit(1),
+  ]);
+  const error = opening.error ?? closing.error;
+  if (error) throw new Error(`Resumen del mes: ${error.message}`);
+  const dates = [...(opening.data ?? []), ...(closing.data ?? [])].map((r) => r.date as string);
+  return dates.sort()[0]?.slice(0, 7) ?? null;
+}
+
 /** El mes como fila de la planilla de Google. Montos en pesos. */
 export function monthSheetRow(month: string, { totals: t, days }: MonthSummary) {
   const unclosed = days.filter((d) => !d.closed).length;

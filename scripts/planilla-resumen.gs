@@ -1,15 +1,16 @@
 /**
  * Resumen mensual de caja en Google Sheets.
  *
- * Todos los días a las 6 le pide a gym-panel el mes anterior. El día 1 agrega
- * la fila; los demás días no hace nada, salvo que el 1 haya fallado o que
- * hubiera quedado una caja sin cerrar (ahí corrige la fila).
+ * Al activarla carga todos los meses desde la primera caja. Después, todos los
+ * días a las 6 le pide a gym-panel los meses terminados: el día 1 agrega la
+ * fila del que terminó; los demás días no hace nada, salvo que el 1 haya
+ * fallado o que hubiera quedado una caja sin cerrar (ahí corrige la fila).
  *
  * Instalación (una sola vez), en una planilla nueva:
  *  1. Extensiones > Apps Script, pegar este archivo entero y guardar.
  *  2. Recargar la planilla. Menú "Resumen CAREF" > "1. Crear la clave".
  *  3. Cargar esa clave en Vercel como RESUMEN_CLAVE y volver a publicar.
- *  4. Menú "Resumen CAREF" > "2. Activar". Trae el mes anterior en el momento.
+ *  4. Menú "Resumen CAREF" > "2. Activar". Trae los meses en el momento.
  */
 const DIRECCION = "https://gym-panel-black.vercel.app/api/resumen-mes";
 const HOJA = "Resumen mensual";
@@ -29,13 +30,13 @@ function crearClave() {
 }
 
 function activar() {
-  cargarMesAnterior();
+  cargarMeses();
   ScriptApp.getProjectTriggers().forEach((t) => ScriptApp.deleteTrigger(t));
-  ScriptApp.newTrigger("cargarMesAnterior").timeBased().everyDays(1).atHour(6).create();
+  ScriptApp.newTrigger("cargarMeses").timeBased().everyDays(1).atHour(6).create();
   SpreadsheetApp.getUi().alert("Listo: el resumen se carga solo cada día 1.");
 }
 
-function cargarMesAnterior() {
+function cargarMeses() {
   const clave = PropertiesService.getScriptProperties().getProperty("CLAVE");
   if (!clave) throw new Error("Falta la clave: usá primero el paso 1 del menú.");
   const r = UrlFetchApp.fetch(DIRECCION, {
@@ -46,7 +47,7 @@ function cargarMesAnterior() {
   if (r.getResponseCode() !== 200) {
     throw new Error("gym-panel respondió " + r.getResponseCode() + ": " + r.getContentText().slice(0, 100));
   }
-  guardar(JSON.parse(r.getContentText()));
+  JSON.parse(r.getContentText()).forEach(guardar);
 }
 
 function guardar(datos) {
