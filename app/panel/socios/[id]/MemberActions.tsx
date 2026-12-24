@@ -17,7 +17,7 @@ import {
   suggestAmounts,
   type PaymentDraft,
 } from "../PaymentFields";
-import { Field, FormError, FormSuccess, SubmitButton } from "@/components/Form";
+import { Field, FormError, FormSuccess, SubmitButton, enterGoesNext } from "@/components/Form";
 import { formatDate, formatMoney, projectedEndForPlan, type PreviousPass } from "@/lib/labels";
 import type { AdminRole, MemberOverview, Membership, Plan } from "@/lib/types";
 import { isManagerRole, isProgramadorRole } from "@/lib/roles";
@@ -150,6 +150,7 @@ export function MemberActions({
             ) : (
             <form
               action={action}
+              onKeyDown={enterGoesNext}
               onSubmit={() => {
                 submitted.current = { end: projectedEnd, cents: totalCents, renewal: !needsRenewal };
               }}
@@ -187,6 +188,7 @@ export function MemberActions({
                 <input
                   name="start_date"
                   type="date"
+                  enterKeyHint="next"
                   required
                   max={today}
                   value={startDate}
@@ -315,6 +317,9 @@ export function MemberActions({
                       hint="Si le cargaste el plan equivocado. El vencimiento se ajusta al plan nuevo, salvo que haya cambiado por una pausa o a mano. No toca la caja: no registra un cobro nuevo ni cambia el que ya está anotado."
                     >
                       <select
+                        // Al cambiar el plan se monta de nuevo: si no, después
+                        // de guardar seguía mostrando el anterior.
+                        key={latestMembership.plan_id}
                         name="plan_id"
                         required
                         defaultValue={latestMembership.plan_id}

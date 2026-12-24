@@ -1,5 +1,5 @@
 /**
- * Formatos de email y teléfono de los socios. Una sola regla para el
+ * Formatos de email y teléfono de los socios, y de los montos. Una sola regla para el
  * navegador (atributo pattern de los inputs) y para el servidor
  * (app/panel/socios/actions.ts), así no pueden quedar distintas.
  *
@@ -18,6 +18,17 @@ export function isValidPhone(phone: string): boolean {
   // Sin flags: esos escapes son válidos igual, y así no depende del target.
   return new RegExp(`^${PHONE_PATTERN}$`).test(phone);
 }
+
+/** Monto en pesos enteros, solo números. Quita el punto de los miles: con
+ *  type="number", "26.000" se cobraba como $26. Un punto que no separa miles
+ *  ("26.50") queda, y el campo lo marca como inválido. */
+export function cleanPesos(text: string): string {
+  return text.replace(/[\s$]/g, "").replace(/\.(?=\d{3}(\D|$))/g, "");
+}
+
+export const PESOS_PATTERN = "[0-9]+";
+
+export const PESOS_HINT = "Pesos enteros, sin centavos. Ejemplo: 26000 o 26.000.";
 
 /** Email: algo@algo.dominio, sin espacios. El navegador ya lo chequea con
  *  type="email"; esto es la misma idea del lado del servidor. */

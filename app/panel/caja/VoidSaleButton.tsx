@@ -5,6 +5,13 @@ import { voidSale } from "./actions";
 import { Field, FormError, SubmitButton } from "@/components/Form";
 import { formatMoney } from "@/lib/labels";
 
+/** React reinicia el formulario después de cada envío, también si vuelve un
+ *  error: la casilla destildada se tildaba sola y se daba de baja el pase. Va
+ *  por ref porque React no llama a onReset en ese momento. */
+function keepValues(form: HTMLFormElement | null) {
+  form?.addEventListener("reset", (e) => e.preventDefault());
+}
+
 /**
  * "Anular" en una fila de la caja. Plegado por defecto: es una corrección
  * rara, no algo del día a día. Pide motivo, que queda en el historial.
@@ -40,6 +47,7 @@ export function VoidSaleButton({
   return (
     <form
       action={action}
+      ref={keepValues}
       className="order-last basis-full mt-2 rounded-control border border-line-strong p-3 space-y-2.5"
     >
       <input type="hidden" name="payment_id" value={paymentId} />

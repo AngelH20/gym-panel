@@ -73,8 +73,9 @@ export function isIsoDate(value: unknown): value is string {
 }
 
 /**
- * Monto de dinero de un form (en pesos, como lo tipean) -> centavos, o null
- * si no es un número válido, es negativo o pasa el tope. Las columnas de
+ * Monto de dinero de un form (pesos enteros, solo números) -> centavos, o null
+ * si no es un número válido o pasa el tope. "26.000" se rechaza: Number() lo
+ * toma como 26. Las columnas de
  * montos son integer (hasta ~21 millones de pesos en centavos): sin tope,
  * un "1e12" llegaba a la base y volvía como error crudo de rango.
  */
@@ -82,10 +83,9 @@ export const MAX_AMOUNT_PESOS = 10_000_000;
 
 export function parsePesosToCents(raw: FormDataEntryValue | null): number | null {
   const s = String(raw ?? "").trim();
-  if (!s) return null;
+  if (!/^\d+$/.test(s)) return null;
   const n = Number(s);
-  if (!Number.isFinite(n) || n < 0 || n > MAX_AMOUNT_PESOS) return null;
-  return Math.round(n * 100);
+  return n > MAX_AMOUNT_PESOS ? null : n * 100;
 }
 
 type DbError = { code?: string; message: string };

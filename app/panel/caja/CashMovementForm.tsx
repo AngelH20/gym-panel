@@ -2,8 +2,8 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { addCashMovement } from "./actions";
-import { Field, FormError, FormSuccess, MoneyInput, SubmitButton } from "@/components/Form";
-import { MAX_MOVEMENT_PESOS, MAX_MOVEMENT_REASON } from "@/lib/cashMovements";
+import { Field, FormError, FormSuccess, MoneyInput, SubmitButton, enterGoesNext } from "@/components/Form";
+import { MAX_MOVEMENT_REASON } from "@/lib/cashMovements";
 import { formatMoney } from "@/lib/labels";
 
 /**
@@ -86,7 +86,7 @@ function OpenForm({
     <div className="card p-5 space-y-3">
       <h2 className="h3">Registrar gasto o ingreso</h2>
 
-      <form action={action} className="space-y-3">
+      <form action={action} onKeyDown={enterGoesNext} className="space-y-3">
         <fieldset className="grid grid-cols-2 gap-2">
           <legend className="sr-only">Tipo</legend>
           {(
@@ -118,8 +118,6 @@ function OpenForm({
         <Field label="Monto">
           <MoneyInput
             name="amount"
-            min={1}
-            max={MAX_MOVEMENT_PESOS}
             required
             enterKeyHint="next"
             value={amount}

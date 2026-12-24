@@ -1,6 +1,23 @@
 "use client";
 
 import { useFormStatus } from "react-dom";
+import { PESOS_HINT, PESOS_PATTERN, cleanPesos } from "@/lib/formats";
+
+/**
+ * Para el onKeyDown de un <form>: Enter en un campo con enterKeyHint="next"
+ * pasa al siguiente. Sin esto, la tecla "Siguiente" del celular (y Enter en la
+ * compu) mandaba el formulario a medio llenar.
+ */
+export function enterGoesNext(e: React.KeyboardEvent<HTMLFormElement>) {
+  const input = e.target;
+  if (e.key !== "Enter" || !(input instanceof HTMLInputElement) || input.enterKeyHint !== "next") return;
+  e.preventDefault();
+  const controls = [...e.currentTarget.elements] as HTMLInputElement[];
+  controls
+    .slice(controls.indexOf(input) + 1)
+    .find((c) => c.type !== "hidden" && c.type !== "fieldset" && !c.disabled)
+    ?.focus();
+}
 
 export function Field({
   label,
@@ -23,12 +40,13 @@ export function Field({
 }
 
 /**
- * Monto en pesos enteros: teclado numérico en el celular, "$" adelante para
- * que se lea como plata, y la ruedita del mouse no le cambia el valor sin
- * querer al scrollear la página (un clásico con type="number").
+ * Monto en pesos enteros: teclado numérico en el celular y "$" adelante para
+ * que se lea como plata. Es type="text" porque type="number" toma el punto de
+ * los miles como decimal (ver cleanPesos).
  */
 export function MoneyInput({
   className = "field font-mono",
+  onChange,
   ...props
 }: React.InputHTMLAttributes<HTMLInputElement>) {
   return (
@@ -40,13 +58,17 @@ export function MoneyInput({
         $
       </span>
       <input
-        type="number"
+        type="text"
         inputMode="numeric"
-        min={0}
-        step="1"
+        pattern={PESOS_PATTERN}
+        title={PESOS_HINT}
         autoComplete="off"
-        onWheel={(e) => e.currentTarget.blur()}
         {...props}
+        onChange={(e) => {
+          const pesos = cleanPesos(e.target.value);
+          if (pesos !== e.target.value) e.target.value = pesos;
+          onChange?.(e);
+        }}
         className={`${className} pl-7`}
       />
     </span>
