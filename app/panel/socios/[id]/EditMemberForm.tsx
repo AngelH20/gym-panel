@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { updateMember } from "../actions";
-import { Field, FormError, FormSuccess, SubmitButton } from "@/components/Form";
+import { Field, FormError, FormSuccess, SubmitButton, enterGoesNext } from "@/components/Form";
 import { PHONE_HINT, PHONE_PATTERN } from "@/lib/formats";
 import { formatDate, todayLocal } from "@/lib/labels";
 import type { MemberOverview } from "@/lib/types";
@@ -93,7 +93,7 @@ export function EditMemberForm({ member }: { member: MemberOverview }) {
   }
 
   return (
-    <form action={action} className="card p-5 space-y-4 border-line-strong">
+    <form action={action} onKeyDown={enterGoesNext} className="card p-5 space-y-4 border-line-strong">
       <h2 className="h3">Editar datos</h2>
       <input type="hidden" name="id" value={member.id} />
 
@@ -174,6 +174,7 @@ export function EditMemberForm({ member }: { member: MemberOverview }) {
         <input
           {...bind("birth_date")}
           type="date"
+          min="1900-01-01"
           max={todayLocal()}
           className="field font-mono"
         />

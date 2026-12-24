@@ -254,7 +254,7 @@ function PlanForm({ plan, onDone }: { plan?: Plan; onDone: () => void }) {
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Precio efectivo" hint="En pesos, sin puntos.">
+        <Field label="Precio efectivo" hint="En pesos, sin centavos.">
           <MoneyInput {...bind("price_cash")} />
         </Field>
 

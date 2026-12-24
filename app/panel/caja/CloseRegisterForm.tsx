@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { closeCashRegister } from "./actions";
-import { Field, FormError, MoneyInput, SubmitButton } from "@/components/Form";
+import { Field, FormError, MoneyInput, SubmitButton, enterGoesNext } from "@/components/Form";
 import { formatDate, formatMoney } from "@/lib/labels";
 
 /**
@@ -63,7 +63,7 @@ export function CloseRegisterForm({
     <div className="card p-5 space-y-3">
       <h2 className="h3">{title}</h2>
 
-      <form action={action} className="space-y-3">
+      <form action={action} onKeyDown={enterGoesNext} className="space-y-3">
         {pastDate && <input type="hidden" name="date" value={pastDate} />}
         <p className="text-tiny text-txt-soft">
           Esperado (fondo inicial + efectivo cobrado + ingresos − gastos en efectivo):{" "}

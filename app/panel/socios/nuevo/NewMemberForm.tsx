@@ -10,7 +10,7 @@ import {
   suggestAmounts,
   type PaymentDraft,
 } from "../PaymentFields";
-import { Field, FormError, SubmitButton } from "@/components/Form";
+import { Field, FormError, SubmitButton, enterGoesNext } from "@/components/Form";
 import { PHONE_HINT, PHONE_PATTERN } from "@/lib/formats";
 import { formatMoney, formatDate, projectedEndForPlan } from "@/lib/labels";
 import type { Plan } from "@/lib/types";
@@ -97,7 +97,7 @@ export function NewMemberForm({
   }
 
   return (
-    <form action={action} autoComplete="off" className="space-y-4">
+    <form action={action} onKeyDown={enterGoesNext} autoComplete="off" className="space-y-4">
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 items-start">
         <div className="card p-5 space-y-4">
           <Field label="Nombre y apellido">
@@ -165,6 +165,7 @@ export function NewMemberForm({
               name="photo_url"
               type="url"
               inputMode="url"
+              enterKeyHint="next"
               autoCapitalize="none"
               spellCheck={false}
               placeholder="https://…"
@@ -181,6 +182,8 @@ export function NewMemberForm({
             <input
               name="birth_date"
               type="date"
+              enterKeyHint="next"
+              min="1900-01-01"
               max={today}
               className="field font-mono"
               value={birthDate}
@@ -296,6 +299,7 @@ export function NewMemberForm({
                   <input
                     name="start_date"
                     type="date"
+                    enterKeyHint="next"
                     required
                     max={today}
                     value={startDate}
