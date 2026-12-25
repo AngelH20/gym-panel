@@ -52,7 +52,23 @@ export async function checkIn(
     };
   }
 
-  const result = publicResult(data as CheckInResult);
+  const checkInResult = data as CheckInResult;
+  // Al volver a entrar el mismo día la base no devuelve el pase: se busca acá
+  // para mostrar el vencimiento igual que la primera vez. Si falla, la entrada
+  // ya quedó registrada: se muestra sin la fecha.
+  if (checkInResult.code === "ALREADY_CHECKED_IN") {
+    const { data: pass, error: passError } = await supabase
+      .from("memberships")
+      .select("period_end, uses_remaining, members!inner(dni)")
+      .eq("members.dni", dni)
+      .eq("status", "active")
+      .maybeSingle();
+    if (passError) console.error("[check-in] vencimiento:", passError);
+    checkInResult.period_end = pass?.period_end;
+    checkInResult.uses_remaining = pass?.uses_remaining;
+  }
+
+  const result = publicResult(checkInResult);
   // La base habla de "este dispositivo", pero cuenta por conexión: todo el
   // wifi del gimnasio comparte el tope.
   if (result.code === "RATE_LIMITED") {
@@ -90,8 +106,8 @@ function publicResult(r: CheckInResult): CheckInResult {
         : "",
     member_name: r.member_name ? shortName(r.member_name) : undefined,
     photo_url: r.photo_url ?? null,
-    period_end: r.code === "CHECKED_IN" ? r.period_end : undefined,
-    last_use: r.code === "CHECKED_IN" && r.uses_remaining === 0,
+    period_end: r.ok ? r.period_end : undefined,
+    last_use: r.ok && r.uses_remaining === 0,
     visits_today: r.visits_today,
     is_birthday: r.is_birthday === true,
   };
