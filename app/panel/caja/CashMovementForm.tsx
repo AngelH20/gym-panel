@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { addCashMovement } from "./actions";
-import { Field, FormError, FormSuccess, MoneyInput, SubmitButton, enterGoesNext } from "@/components/Form";
+import { Field, FormError, FormSuccess, MoneyInput, SubmitButton, enterGoesNext, useToggleFocus } from "@/components/Form";
 import { MAX_MOVEMENT_REASON } from "@/lib/cashMovements";
 import { formatMoney } from "@/lib/labels";
 
@@ -13,6 +13,7 @@ import { formatMoney } from "@/lib/labels";
  */
 export function CashMovementForm() {
   const [open, setOpen] = useState(false);
+  const { closedRef } = useToggleFocus(open);
   // Lo último que se guardó, para confirmarlo con la tarjeta ya plegada.
   const [saved, setSaved] = useState<string | null>(null);
 
@@ -27,6 +28,7 @@ export function CashMovementForm() {
         </div>
         <FormSuccess message={saved} />
         <button
+          ref={closedRef}
           type="button"
           onClick={() => {
             setSaved(null);

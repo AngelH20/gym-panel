@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { openCashRegister } from "./actions";
-import { Field, FormError, MoneyInput, SubmitButton, enterGoesNext } from "@/components/Form";
+import { Field, FormError, MoneyInput, SubmitButton, enterGoesNext, useToggleFocus } from "@/components/Form";
 import { formatTime } from "@/lib/labels";
 
 /**
@@ -26,6 +26,7 @@ export function OpenRegisterForm({
   const reopening = reopenCashCents != null;
   const title = reopening ? "Reabrir caja" : "Abrir caja";
   const [confirm, setConfirm] = useState(false);
+  const { closedRef } = useToggleFocus(confirm);
   const [state, action] = useActionState(openCashRegister, null);
   // Controlados: React 19 vacía los campos no controlados después de cada
   // envío, también si vuelve un error.
@@ -57,6 +58,7 @@ export function OpenRegisterForm({
           </p>
         </div>
         <button
+          ref={closedRef}
           type="button"
           onClick={() => setConfirm(true)}
           className={openedAt || reopening ? "btn-ghost w-full" : "btn-primary w-full"}

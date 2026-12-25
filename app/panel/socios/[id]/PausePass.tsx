@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { pauseMembership, resumeMembership } from "../actions";
-import { Field, FormError, SubmitButton } from "@/components/Form";
+import { Field, FormError, SubmitButton, useToggleFocus } from "@/components/Form";
 import { addDaysLocal, formatDate, formatDateTime, formatDayMonth } from "@/lib/labels";
 
 /** Mismo tope que pause_membership en sql/33_pause_membership.sql. */
@@ -46,6 +46,8 @@ export function PausePass({
   canManage: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  // Al cerrar va al recuadro y no al botón: si se pausó, el botón ya no está.
+  const { openedRef, closedRef } = useToggleFocus<HTMLFormElement, HTMLDivElement>(open);
   // Controlados: React 19 vacía los campos no controlados después de cada
   // envío, también si vuelve un error.
   const [until, setUntil] = useState("");
@@ -67,7 +69,7 @@ export function PausePass({
     const resumedEnd = addDaysLocal(periodEnd, -daysBetween(today, pausedUntil));
 
     return (
-      <div className="border-t border-line px-5 py-4 space-y-2">
+      <div ref={closedRef} tabIndex={-1} className="border-t border-line px-5 py-4 space-y-2">
         <p className="flex items-center gap-1.5 text-base font-medium">
           <span className="size-1.5 rounded-full bg-plate-blue" aria-hidden="true" />
           Pausado hasta el <span className="num">{formatDayMonth(pausedUntil)}</span>
@@ -104,13 +106,13 @@ export function PausePass({
   const pauseDays = validUntil ? daysBetween(today, until) : 0;
 
   return (
-    <div className="border-t border-line px-5 py-4">
+    <div ref={closedRef} tabIndex={-1} className="border-t border-line px-5 py-4">
       {!open ? (
         <button type="button" onClick={() => setOpen(true)} className="btn-ghost btn-sm">
           Pausar pase
         </button>
       ) : (
-        <form action={pauseAction} className="space-y-3">
+        <form ref={openedRef} tabIndex={-1} action={pauseAction} className="space-y-3">
           <input type="hidden" name="membership_id" value={membershipId} />
 
           <Field

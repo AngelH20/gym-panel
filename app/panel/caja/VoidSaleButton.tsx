@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from "react";
 import { voidSale } from "./actions";
-import { Field, FormError, SubmitButton } from "@/components/Form";
+import { Field, FormError, SubmitButton, useToggleFocus } from "@/components/Form";
 import { formatMoney } from "@/lib/labels";
 
 /** React reinicia el formulario después de cada envío, también si vuelve un
@@ -27,6 +27,7 @@ export function VoidSaleButton({
   isSplit: boolean;
 }) {
   const [open, setOpen] = useState(false);
+  const { closedRef } = useToggleFocus(open);
   const [state, action] = useActionState(voidSale, null);
   // Controlado: React 19 vacía los campos no controlados después de cada
   // envío, también si vuelve un error, y se perdía el motivo escrito.
@@ -35,6 +36,7 @@ export function VoidSaleButton({
   if (!open) {
     return (
       <button
+        ref={closedRef}
         type="button"
         onClick={() => setOpen(true)}
         className="shrink-0 min-h-8 coarse:min-h-11 px-2 coarse:px-3 rounded-control text-tiny font-medium text-txt-faint hover:text-plate-red hover:bg-surface-hover transition-colors"

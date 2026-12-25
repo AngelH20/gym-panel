@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { updateMember } from "../actions";
-import { Field, FormError, FormSuccess, SubmitButton, enterGoesNext } from "@/components/Form";
+import { Field, FormError, FormSuccess, SubmitButton, enterGoesNext, useToggleFocus } from "@/components/Form";
 import { PHONE_HINT, PHONE_PATTERN } from "@/lib/formats";
 import { formatDate, todayLocal } from "@/lib/labels";
 import type { MemberOverview } from "@/lib/types";
@@ -31,6 +31,7 @@ function draftFrom(member: MemberOverview): Draft {
 
 export function EditMemberForm({ member }: { member: MemberOverview }) {
   const [open, setOpen] = useState(false);
+  const { openedRef, closedRef } = useToggleFocus<HTMLFormElement>(open);
   // Controlados: React 19 vacía (vuelve al valor inicial) los campos no
   // controlados después de cada envío, también si vuelve un error, y se
   // perdía lo que se había corregido (por ejemplo, con un DNI repetido).
@@ -58,6 +59,7 @@ export function EditMemberForm({ member }: { member: MemberOverview }) {
         <div className="flex items-start justify-between gap-3 mb-3">
           <h2 className="h3">Datos</h2>
           <button
+            ref={closedRef}
             type="button"
             onClick={() => {
               setDraft(draftFrom(member));
@@ -93,7 +95,7 @@ export function EditMemberForm({ member }: { member: MemberOverview }) {
   }
 
   return (
-    <form action={action} onKeyDown={enterGoesNext} className="card p-5 space-y-4 border-line-strong">
+    <form ref={openedRef} tabIndex={-1} action={action} onKeyDown={enterGoesNext} className="card p-5 space-y-4 border-line-strong">
       <h2 className="h3">Editar datos</h2>
       <input type="hidden" name="id" value={member.id} />
 
@@ -182,10 +184,11 @@ export function EditMemberForm({ member }: { member: MemberOverview }) {
 
       <Field
         label="Mensaje de bienvenida personalizado"
-        hint="Opcional: reemplaza el saludo genérico cuando este socio marca su primera entrada del día."
+        hint="Opcional: reemplaza el saludo genérico cuando este socio marca su primera entrada del día. Hasta 300 caracteres."
       >
         <textarea
           {...bind("welcome_message")}
+          maxLength={300}
           rows={2}
           className="field resize-y"
         />
