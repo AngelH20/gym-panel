@@ -54,7 +54,8 @@ export function MoreOptions({
         aria-expanded={open}
         className="btn-ghost btn-sm gap-1.5"
       >
-        Más opciones
+        {/* En 320px no entra completo al lado de la fecha y las flechas. */}
+        <span>Más<span className="max-[359px]:sr-only"> opciones</span></span>
         <svg viewBox="0 0 24 24" className={`size-4 transition-transform ${open ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
           <path d="M6 9l6 6 6-6" />
         </svg>
