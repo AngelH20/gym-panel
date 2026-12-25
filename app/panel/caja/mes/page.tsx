@@ -49,7 +49,7 @@ export default async function MonthPage({
               {monthLabel(month)}
             </span>
             {isCurrent ? (
-              <span className="btn-ghost btn-sm px-2 invisible" aria-hidden="true">
+              <span className="btn-ghost btn-sm px-2 coarse:min-w-11 invisible" aria-hidden="true">
                 <span className="size-4" />
               </span>
             ) : (
@@ -156,7 +156,7 @@ function Amount({ label, value }: { label: string; value: string }) {
 
 function MonthArrow({ href, label, d }: { href: string; label: string; d: string }) {
   return (
-    <Link href={href} className="btn-ghost btn-sm px-2" aria-label={label} title={label}>
+    <Link href={href} className="btn-ghost btn-sm px-2 coarse:min-w-11" aria-label={label} title={label}>
       <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={d} /></svg>
     </Link>
   );

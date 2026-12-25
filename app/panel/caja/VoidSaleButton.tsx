@@ -69,7 +69,7 @@ export function VoidSaleButton({
           className="field"
         />
       </Field>
-      <label className="flex items-center gap-2.5 min-h-9 text-tiny text-txt-soft cursor-pointer">
+      <label className="flex items-center gap-2.5 min-h-9 coarse:min-h-11 text-tiny text-txt-soft cursor-pointer">
         <input type="checkbox" name="cancel_membership" defaultChecked className="size-4" />
         Dar de baja también el pase
       </label>

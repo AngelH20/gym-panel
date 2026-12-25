@@ -8,11 +8,11 @@ export function LegalFooter({ className = "" }: { className?: string }) {
   return (
     <footer className={`text-tiny text-txt-faint ${className}`}>
       <nav aria-label="Textos legales" className="flex justify-center gap-1">
-        <Link href="/privacidad" className="px-2 py-2 underline-offset-2 hover:underline">
+        <Link href="/privacidad" className="px-2 py-2 coarse:py-3 underline-offset-2 hover:underline">
           Privacidad
         </Link>
-        <span aria-hidden="true" className="py-2">·</span>
-        <Link href="/terminos" className="px-2 py-2 underline-offset-2 hover:underline">
+        <span aria-hidden="true" className="py-2 coarse:py-3">·</span>
+        <Link href="/terminos" className="px-2 py-2 coarse:py-3 underline-offset-2 hover:underline">
           Términos
         </Link>
       </nav>

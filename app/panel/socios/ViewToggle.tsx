@@ -38,7 +38,7 @@ export function ViewToggle({ value }: { value: SociosView }) {
           aria-pressed={value === v}
           aria-label={label}
           title={label}
-          className={`flex size-8 coarse:size-10 items-center justify-center rounded-[6px] transition-colors ${
+          className={`flex size-8 coarse:size-11 items-center justify-center rounded-[6px] transition-colors ${
             value === v
               ? "bg-surface-sunk text-txt"
               : "text-txt-faint hover:text-txt"

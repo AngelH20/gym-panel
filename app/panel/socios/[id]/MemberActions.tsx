@@ -460,7 +460,7 @@ export function MemberActions({
             <button
               ref={deleteFocus.closedRef}
               onClick={() => setConfirmDelete(true)}
-              className="min-h-9 text-tiny text-txt-faint underline-offset-4 hover:underline hover:text-plate-red transition-colors"
+              className="min-h-9 coarse:min-h-11 text-tiny text-txt-faint underline-offset-4 hover:underline hover:text-plate-red transition-colors"
               title="Solo para errores de carga, como un socio duplicado"
             >
               Borrar definitivamente (error de carga)
