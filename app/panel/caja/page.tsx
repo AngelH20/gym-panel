@@ -211,27 +211,27 @@ export default async function CajaPage({
           <div className="flex items-center gap-1">
             <Link
               href={`/panel/caja?date=${shiftDate(date, -1)}`}
-              className="btn-ghost btn-sm px-2"
+              className="btn-ghost btn-sm px-2 coarse:min-w-11"
               aria-label="Día anterior"
               title="Día anterior"
             >
               <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M15 18l-6-6 6-6" /></svg>
             </Link>
-            <span className="min-w-[7.5rem] px-1 text-center num text-base font-medium">
+            <span className="sm:min-w-[7.5rem] px-1 text-center num text-base font-medium">
               {formatDate(date)}
               {isToday && <span className="ml-1 text-tiny font-normal text-txt-faint">(hoy)</span>}
             </span>
             {!isToday ? (
               <Link
                 href={`/panel/caja?date=${shiftDate(date, 1)}`}
-                className="btn-ghost btn-sm px-2"
+                className="btn-ghost btn-sm px-2 coarse:min-w-11"
                 aria-label="Día siguiente"
                 title="Día siguiente"
               >
                 <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
               </Link>
             ) : (
-              <span className="btn-ghost btn-sm px-2 invisible" aria-hidden="true">
+              <span className="btn-ghost btn-sm px-2 invisible max-sm:hidden" aria-hidden="true">
                 <svg viewBox="0 0 24 24" className="size-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M9 18l6-6-6-6" /></svg>
               </span>
             )}

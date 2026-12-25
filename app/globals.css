@@ -293,12 +293,9 @@
     .btn-success,
     .btn-ghost,
     .btn-danger,
-    .btn-sm {
-      min-height: 44px;
-    }
-
+    .btn-sm,
     .chip {
-      min-height: 40px;
+      min-height: 44px;
     }
   }
 
