@@ -137,6 +137,8 @@ export type CheckInResult = {
   visits_today?: number;
   checked_in_at?: string;
   is_birthday?: boolean;
+  /** Lo calcula app/c/actions.ts: esta entrada fue la última del pase. */
+  last_use?: boolean;
   /** Con PAUSED: fecha de vuelta ("YYYY-MM-DD"). */
   paused_until?: string;
 };
