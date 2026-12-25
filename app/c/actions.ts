@@ -72,19 +72,26 @@ function shortName(fullName: string): string {
 /**
  * Lo que vuelve al navegador, campo por campo. La página es pública y
  * cualquiera con un QR vigente puede probar DNIs (con el tope de intentos por
- * IP de la base): no tiene sentido mandarle el nombre completo, el plan, el
- * vencimiento ni ids internos que la pantalla no muestra. Lo que no está en
- * esta lista no sale, aunque mañana la función de la base devuelva más cosas.
+ * IP de la base): no tiene sentido mandarle el nombre completo, el plan ni ids
+ * internos que la pantalla no muestra. Lo que no está en esta lista no sale,
+ * aunque mañana la función de la base devuelva más cosas.
+ *
+ * Al entrar se muestra cuándo vence el pase, no cuántas entradas quedan: el
+ * número confundía a los socios. La base lo agrega al saludo, y acá se saca.
+ * Solo se avisa la última, para que no se enteren recién cuando no pueden pasar.
  */
 function publicResult(r: CheckInResult): CheckInResult {
   return {
     ok: r.ok === true,
     code: r.code,
-    message: typeof r.message === "string" ? r.message : "",
+    message:
+      typeof r.message === "string"
+        ? r.message.replace(` Te quedan ${r.uses_remaining} entradas.`, "")
+        : "",
     member_name: r.member_name ? shortName(r.member_name) : undefined,
     photo_url: r.photo_url ?? null,
-    uses_remaining: r.uses_remaining,
-    uses_total: r.uses_total,
+    period_end: r.code === "CHECKED_IN" ? r.period_end : undefined,
+    last_use: r.code === "CHECKED_IN" && r.uses_remaining === 0,
     visits_today: r.visits_today,
     is_birthday: r.is_birthday === true,
   };

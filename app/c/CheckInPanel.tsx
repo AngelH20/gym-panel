@@ -3,8 +3,8 @@
 import { useActionState, useEffect, useRef, useState } from "react";
 import { checkIn } from "./actions";
 import { Field, SubmitButton } from "@/components/Form";
-import { UsesTally } from "@/components/UsesTally";
 import { Avatar } from "@/components/Avatar";
+import { formatDate } from "@/lib/labels";
 
 /**
  * Kiosco fijo: lo usa un socio distinto en cada vuelta, así que después de
@@ -99,18 +99,25 @@ export function CheckInPanel({ qrToken }: { qrToken: string }) {
           ref={messageRef}
           tabIndex={-1}
           role="status"
+          aria-describedby={result.period_end ? "vencimiento" : undefined}
           className="text-title font-semibold text-balance focus:outline-none"
         >
           {result.message}
         </p>
 
-        {result.code === "CHECKED_IN" &&
-          result.uses_total != null &&
-          result.uses_remaining != null && (
-            <div className="pt-1 flex justify-center">
-              <UsesTally total={result.uses_total} remaining={result.uses_remaining} size="md" />
-            </div>
-          )}
+        {result.period_end && (
+          <div id="vencimiento" className="space-y-2 text-base text-txt-soft">
+            <p>
+              Tu pase vence el{" "}
+              <span className="block num text-title font-semibold text-txt">
+                {formatDate(result.period_end)}
+              </span>
+            </p>
+            {result.last_use && (
+              <p className="font-medium text-txt">Esta fue la última entrada de tu pase.</p>
+            )}
+          </div>
+        )}
 
         {isRepeat && result.visits_today != null && result.visits_today > 1 && (
           <p className="text-tiny text-txt-faint">
