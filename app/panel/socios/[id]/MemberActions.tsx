@@ -17,7 +17,7 @@ import {
   suggestAmounts,
   type PaymentDraft,
 } from "../PaymentFields";
-import { Field, FormError, FormSuccess, SubmitButton, enterGoesNext } from "@/components/Form";
+import { Field, FormError, FormSuccess, SubmitButton, enterGoesNext, useToggleFocus } from "@/components/Form";
 import { formatDate, formatMoney, projectedEndForPlan, type PreviousPass } from "@/lib/labels";
 import type { AdminRole, MemberOverview, Membership, Plan } from "@/lib/types";
 import { isManagerRole, isProgramadorRole } from "@/lib/roles";
@@ -45,6 +45,8 @@ export function MemberActions({
   const isProgramador = isProgramadorRole(role);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [confirmArchive, setConfirmArchive] = useState(false);
+  const deleteFocus = useToggleFocus<HTMLFormElement>(confirmDelete);
+  const archiveFocus = useToggleFocus<HTMLFormElement>(confirmArchive);
   const [archiveState, archiveAction] = useActionState(archiveMember, null);
   const [showMore, setShowMore] = useState(false);
   // Un pase pausado sigue vigente: se renueva, no se "activa".
@@ -101,6 +103,7 @@ export function MemberActions({
   // enviar, porque la respuesta de la acción no trae esos datos.
   const submitted = useRef<{ end: string | null; cents: number; renewal: boolean } | null>(null);
   const [done, setDone] = useState<typeof submitted.current>(null);
+  const saleFocus = useToggleFocus<HTMLDivElement, HTMLFormElement>(done !== null);
   useEffect(() => {
     if (state && !state.error && submitted.current) {
       setDone(submitted.current);
@@ -131,7 +134,7 @@ export function MemberActions({
             </p>
 
             {done ? (
-              <div className="space-y-3">
+              <div ref={saleFocus.openedRef} tabIndex={-1} className="space-y-3">
                 <div className="rounded-control border border-plate-green/40 bg-plate-green/6 px-3.5 py-3">
                   <FormSuccess
                     message={`${done.renewal ? "Pase renovado" : "Pase activado"}${
@@ -149,6 +152,8 @@ export function MemberActions({
               </div>
             ) : (
             <form
+              ref={saleFocus.closedRef}
+              tabIndex={-1}
               action={action}
               onKeyDown={enterGoesNext}
               onSubmit={() => {
@@ -361,6 +366,9 @@ export function MemberActions({
                   </form>
                 )}
                 <FormError message={planFixState?.error} />
+                {planFixState && !planFixState.error && (
+                  <FormSuccess message={`Plan guardado. El pase vence el ${formatDate(latestMembership.period_end)}.`} />
+                )}
 
                 <form action={expirationAction} className="flex flex-wrap items-end gap-2 pt-2">
                   <input type="hidden" name="membership_id" value={latestMembership.id} />
@@ -383,6 +391,9 @@ export function MemberActions({
                   </SubmitButton>
                 </form>
                 <FormError message={expirationState?.error} />
+                {expirationState && !expirationState.error && (
+                  <FormSuccess message={`Vencimiento guardado: ${formatDate(latestMembership.period_end)}.`} />
+                )}
               </>
             )}
           </div>
@@ -392,7 +403,7 @@ export function MemberActions({
       {isManager && (
         <div className="border-t border-line px-5 py-4 space-y-2">
           {confirmArchive ? (
-            <form action={archiveAction} className="space-y-2">
+            <form ref={archiveFocus.openedRef} tabIndex={-1} action={archiveAction} className="space-y-2">
               <input type="hidden" name="id" value={member.id} />
               <p className="text-tiny text-txt-soft">
                 Se le cancela el pase vigente (no va a poder entrar), sale de su familia y deja
@@ -414,6 +425,7 @@ export function MemberActions({
             </form>
           ) : (
             <button
+              ref={archiveFocus.closedRef}
               onClick={() => setConfirmArchive(true)}
               className="btn-danger btn-sm"
             >
@@ -427,7 +439,7 @@ export function MemberActions({
       {isProgramador && (
         <div className="border-t border-line px-5 py-4 space-y-2">
           {confirmDelete ? (
-            <form action={deleteAction} className="flex flex-wrap items-center gap-2">
+            <form ref={deleteFocus.openedRef} tabIndex={-1} action={deleteAction} className="flex flex-wrap items-center gap-2">
               <input type="hidden" name="id" value={member.id} />
               <span className="text-tiny text-plate-red">
                 ¿Seguro? Se borran sus datos, entradas e historial de pases. Los cobros quedan
@@ -446,6 +458,7 @@ export function MemberActions({
             </form>
           ) : (
             <button
+              ref={deleteFocus.closedRef}
               onClick={() => setConfirmDelete(true)}
               className="min-h-9 text-tiny text-txt-faint underline-offset-4 hover:underline hover:text-plate-red transition-colors"
               title="Solo para errores de carga, como un socio duplicado"

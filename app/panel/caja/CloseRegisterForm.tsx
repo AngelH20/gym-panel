@@ -2,7 +2,7 @@
 
 import { useActionState, useEffect, useState } from "react";
 import { closeCashRegister } from "./actions";
-import { Field, FormError, MoneyInput, SubmitButton, enterGoesNext } from "@/components/Form";
+import { Field, FormError, MoneyInput, SubmitButton, enterGoesNext, useToggleFocus } from "@/components/Form";
 import { formatDate, formatMoney } from "@/lib/labels";
 
 /**
@@ -22,6 +22,7 @@ export function CloseRegisterForm({
 }) {
   const title = pastDate ? `Cerrar la caja del ${formatDate(pastDate)}` : "Cerrar caja";
   const [confirm, setConfirm] = useState(false);
+  const { closedRef } = useToggleFocus(confirm);
   const [state, action] = useActionState(closeCashRegister, null);
   // Controlados: React 19 vacía los campos no controlados después de cada
   // envío, también si vuelve un error.
@@ -48,7 +49,7 @@ export function CloseRegisterForm({
               : "Contá el efectivo del cajón y comparalo con lo esperado."}
           </p>
         </div>
-        <button type="button" onClick={() => setConfirm(true)} className="btn-dark w-full">
+        <button ref={closedRef} type="button" onClick={() => setConfirm(true)} className="btn-dark w-full">
           {pastDate ? "Cerrar esa caja" : "Cerrar caja"}
         </button>
         <FormError message={state?.error} />

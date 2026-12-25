@@ -18,6 +18,9 @@ export function CheckInPanel({ qrToken }: { qrToken: string }) {
   // El resultado reemplaza al formulario: el foco va al mensaje, así un
   // lector de pantalla lo lee y el foco no queda perdido en la nada.
   const messageRef = useRef<HTMLParagraphElement>(null);
+  // Si se equivocó de DNI, vuelve con lo que escribió para corregirlo.
+  const sentDni = useRef("");
+  const [initialDni, setInitialDni] = useState("");
 
   useEffect(() => {
     if (state) setDismissed(false);
@@ -35,6 +38,8 @@ export function CheckInPanel({ qrToken }: { qrToken: string }) {
     // Un QR vencido no se arregla reintentando el mismo intento: hay que
     // escanear de nuevo. No tiene sentido ofrecer "marcar otra entrada" acá.
     const needsRescan = result.code === "BAD_QR";
+    // Lo mismo puede salir bien si corrige el DNI o espera un momento.
+    const canRetry = ["INVALID_DNI", "RATE_LIMITED", "COOLDOWN"].includes(result.code);
     // Gesto lindo: si hoy es el cumpleaños del socio, lo festejamos distinto
     // en vez de la tarjeta verde de siempre.
     const isBirthday = success && result.is_birthday;
@@ -129,10 +134,13 @@ export function CheckInPanel({ qrToken }: { qrToken: string }) {
           <div className="pt-1">
             <button
               type="button"
-              onClick={() => setDismissed(true)}
+              onClick={() => {
+                setInitialDni(canRetry ? sentDni.current : "");
+                setDismissed(true);
+              }}
               className="btn-ghost w-full min-h-12 text-base"
             >
-              Marcar otra entrada
+              {canRetry ? "Probar de nuevo" : "Marcar otra entrada"}
             </button>
           </div>
         )}
@@ -142,7 +150,13 @@ export function CheckInPanel({ qrToken }: { qrToken: string }) {
 
   return (
     <section>
-      <form action={action} className="space-y-5">
+      <form
+        action={action}
+        onSubmit={(e) => {
+          sentDni.current = String(new FormData(e.currentTarget).get("dni") ?? "");
+        }}
+        className="space-y-5"
+      >
         <input type="hidden" name="qr_token" value={qrToken} />
 
         <Field label="Tu DNI" hint="8 dígitos, sin puntos. Si tiene 7, poné un 0 adelante.">
@@ -157,6 +171,9 @@ export function CheckInPanel({ qrToken }: { qrToken: string }) {
             title="8 dígitos numéricos"
             className="field min-h-14 text-center num text-[1.5rem] font-medium tracking-[0.12em]"
             autoFocus
+            defaultValue={initialDni}
+            // Seleccionado: se puede corregir o escribir otro encima.
+            onFocus={(e) => e.target.select()}
             onChange={(e) => {
               // Si lo tipean o pegan con puntos ("30.123.456"), quedan los
               // números (con puntos no entraba: el campo corta en 8).

@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useRef } from "react";
 import { useFormStatus } from "react-dom";
 import { PESOS_HINT, PESOS_PATTERN, cleanPesos } from "@/lib/formats";
 
@@ -17,6 +18,29 @@ export function enterGoesNext(e: React.KeyboardEvent<HTMLFormElement>) {
     .slice(controls.indexOf(input) + 1)
     .find((c) => c.type !== "hidden" && c.type !== "fieldset" && !c.disabled)
     ?.focus();
+}
+
+/**
+ * Al abrir o cerrar un formulario plegado, el botón que se tocó desaparece y el
+ * foco quedaba en la nada: con teclado había que recorrer la página de nuevo.
+ * Lo pasa a lo que quedó en su lugar. Si el foco ya está en otro lado (un
+ * autoFocus, otro campo) no lo toca. Lo que no es un botón necesita tabIndex={-1}.
+ */
+export function useToggleFocus<Opened extends HTMLElement, Closed extends HTMLElement = HTMLButtonElement>(
+  open: boolean
+) {
+  const openedRef = useRef<Opened>(null);
+  const closedRef = useRef<Closed>(null);
+  const wasOpen = useRef(open);
+
+  useEffect(() => {
+    if (wasOpen.current === open) return;
+    wasOpen.current = open;
+    if (document.activeElement !== document.body) return;
+    (open ? openedRef : closedRef).current?.focus({ preventScroll: true });
+  }, [open]);
+
+  return { openedRef, closedRef };
 }
 
 export function Field({

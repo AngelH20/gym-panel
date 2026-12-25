@@ -6,6 +6,9 @@ import { useEffect, useRef, useState } from "react";
 /**
  * "Más opciones" de Caja: lo que no se usa todos los días (cobros anulados,
  * exportar el día) queda guardado acá en vez de ocupar la pantalla.
+ *
+ * Son links que se despliegan, sin role="menu": ese rol promete flechas que
+ * no hacen falta para dos o tres links que ya se recorren con Tab.
  */
 export function MoreOptions({
   items,
@@ -14,13 +17,19 @@ export function MoreOptions({
 }) {
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
+  const buttonRef = useRef<HTMLButtonElement>(null);
+
+  function close() {
+    setOpen(false);
+    buttonRef.current?.focus();
+  }
 
   useEffect(() => {
     if (!open) return;
     const onDown = (e: PointerEvent) => {
       if (!ref.current?.contains(e.target as Node)) setOpen(false);
     };
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setOpen(false);
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && close();
     document.addEventListener("pointerdown", onDown);
     document.addEventListener("keydown", onKey);
     return () => {
@@ -30,12 +39,19 @@ export function MoreOptions({
   }, [open]);
 
   return (
-    <div ref={ref} className="relative">
+    <div
+      ref={ref}
+      className="relative"
+      onBlur={(e) => {
+        // Salió con Tab. Sin relatedTarget no: Safari lo manda vacío al tocar un link.
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
       <button
+        ref={buttonRef}
         type="button"
         onClick={() => setOpen((o) => !o)}
         aria-expanded={open}
-        aria-haspopup="menu"
         className="btn-ghost btn-sm gap-1.5"
       >
         Más opciones
@@ -46,7 +62,6 @@ export function MoreOptions({
 
       {open && (
         <div
-          role="menu"
           className="absolute right-0 z-40 mt-1 w-64 rounded-card border border-line bg-surface p-1 shadow-lg"
         >
           {items.map((it) =>
@@ -54,8 +69,7 @@ export function MoreOptions({
               <a
                 key={it.href}
                 href={it.href}
-                role="menuitem"
-                onClick={() => setOpen(false)}
+                onClick={close}
                 className="block rounded-control px-3 py-2 hover:bg-surface-hover transition-colors"
               >
                 <span className="block text-base">{it.label}</span>
@@ -65,8 +79,7 @@ export function MoreOptions({
               <Link
                 key={it.href}
                 href={it.href}
-                role="menuitem"
-                onClick={() => setOpen(false)}
+                onClick={close}
                 className="block rounded-control px-3 py-2 hover:bg-surface-hover transition-colors"
               >
                 <span className="block text-base">{it.label}</span>
