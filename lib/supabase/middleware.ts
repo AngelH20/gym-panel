@@ -37,8 +37,8 @@ const SUPABASE_IMG_ORIGIN = supabaseImgOrigin();
  *  de cargar. Solo en desarrollo: el build de producción no lo necesita. */
 const IS_DEV = process.env.NODE_ENV !== "production";
 
-function applySecurityHeaders(response: NextResponse, nonce: string): NextResponse {
-  const csp = [
+function buildCsp(nonce: string): string {
+  return [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${IS_DEV ? " 'unsafe-eval'" : ""}`,
     // Los estilos inline (barras de progreso, previews de color) no se
@@ -57,7 +57,9 @@ function applySecurityHeaders(response: NextResponse, nonce: string): NextRespon
     // no cargaba nada.
     ...(IS_DEV ? [] : ["upgrade-insecure-requests"]),
   ].join("; ");
+}
 
+function applySecurityHeaders(response: NextResponse, csp: string): NextResponse {
   response.headers.set("Content-Security-Policy", csp);
   // Las mismas que pone next.config.ts para todo el sitio (ver
   // lib/securityHeaders.ts); acá se repiten con .set (pisa, no duplica)
@@ -81,6 +83,12 @@ export async function updateSession(request: NextRequest) {
   // Se propaga como header de REQUEST para que app/layout.tsx lo lea vía
   // headers() y se lo pase al script inline del tema como prop nonce.
   request.headers.set("x-nonce", nonce);
+  // El CSP va también en el REQUEST: de ahí saca Next el nonce para sus
+  // propios scripts. Solo en la respuesta, depende de que el hosting se lo
+  // copie. El 30/12/2026, en Vercel, a los celulares les llegó sin nonce: el
+  // navegador bloqueó los scripts y el panel quedó en el esqueleto de carga.
+  const csp = buildCsp(nonce);
+  request.headers.set("Content-Security-Policy", csp);
 
   const path = request.nextUrl.pathname;
 
@@ -94,7 +102,7 @@ export async function updateSession(request: NextRequest) {
     path === "/privacidad" ||
     path === "/terminos"
   ) {
-    return applySecurityHeaders(NextResponse.next({ request }), nonce);
+    return applySecurityHeaders(NextResponse.next({ request }), csp);
   }
 
   let response = NextResponse.next({ request });
@@ -134,10 +142,10 @@ export async function updateSession(request: NextRequest) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     url.searchParams.set("volver", path);
-    return applySecurityHeaders(NextResponse.redirect(url), nonce);
+    return applySecurityHeaders(NextResponse.redirect(url), csp);
   }
 
   // /login -> /panel lo decide app/login/page.tsx, que mira el rol: un JWT
   // puede seguir siendo válido después de que se borra la cuenta.
-  return applySecurityHeaders(response, nonce);
+  return applySecurityHeaders(response, csp);
 }
